@@ -1,0 +1,484 @@
+// O pretinho em 3D: um esqueleto de poucas peças, desenhado na hora. É o mesmo de opcoes\gato3d.js: se um mudar, mude o outro.
+// Eixos do gato: f para a frente, s para o lado, u para cima, com o chão em u = 0. Uns 88 de altura sentado.
+// Mundo: X para a direita da tela, Y para quem olha, Z para cima. A câmera olha um pouco de cima.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+
+// O que ele veste. Vazio é nada; a cor vale para o conjunto.
+public class Veste
+{
+    public string Pescoco = "", Cabeca = "", Corpo = "", Cor = "vermelho", Gato = "preto";
+    // cheia, sombra e detalhe
+    public static readonly Dictionary<string, Color[]> Cores = new Dictionary<string, Color[]> {
+        { "vermelho", Tons(0xe0433e, 0xa92a2d, 0xffd9a0) }, { "rosa", Tons(0xf583b0, 0xc9558a, 0xffffff) }, { "azul", Tons(0x3f7fe0, 0x2857a8, 0xffe08a) },
+        { "amarelo", Tons(0xf6b73c, 0xc48519, 0xfff6dc) }, { "verde", Tons(0x3fae7c, 0x28805a, 0xffffff) }, { "roxo", Tons(0x9268dd, 0x6844ad, 0xffd6f2) } };
+    static Color[] Tons(params int[] c) { return Array.ConvertAll(c, x => Color.FromArgb(255, Color.FromArgb(x))); }
+}
+
+// Um gatinho da turma. Marca: listra ou mancha. Longe: as patas do outro lado. Pe: a meia. Cor vazia: não tem.
+public class Pelo
+{
+    public Color Cor, Longe, Marca, Dentro, Olho, Nariz, Pe, Focinho, Rabo, Orelha, Mascara, Traco = Color.FromArgb(28, 26, 32), Fecha = Color.FromArgb(28, 26, 32), Risco = Color.FromArgb(28, 26, 32);
+    public bool Linha = true, Listras, Manchas, Tedio, Vesgo; public string Boca = "";
+    static Color C(int x) { return Color.FromArgb(255, Color.FromArgb(x)); }
+    public static readonly Dictionary<string, Pelo> Turma = new Dictionary<string, Pelo> {
+        { "preto", new Pelo { Cor = C(0x111113), Longe = C(0x111113), Dentro = C(0x3a3a40), Olho = C(0xffcf5e), Fecha = C(0xffd166), Nariz = C(0x55555d), Risco = C(0x55555d), Traco = Color.White, Linha = false } },
+        { "branco", new Pelo { Cor = C(0xfff7ef), Longe = C(0xf0dccf), Marca = C(0xf6a02d), Dentro = C(0xf0808b), Olho = C(0xfff8dc), Nariz = C(0xee6a75), Boca = "lingua", Manchas = true } },
+        { "cinza", new Pelo { Cor = C(0xa599a3), Longe = C(0x8d818b), Marca = C(0x6c606a), Dentro = C(0x6c606a), Olho = C(0xfbf6dc), Nariz = C(0xd9777f), Listras = true, Tedio = true } },
+        { "laranja", new Pelo { Cor = C(0xfa9f2a), Longe = C(0xe58a1a), Marca = C(0xd3660f), Dentro = C(0xee7f86), Olho = C(0xfff8dc), Nariz = C(0xee6a75), Pe = C(0xfdebd0), Focinho = C(0xfdebd0), Listras = true, Boca = "o" } },
+        { "siames", new Pelo { Cor = C(0xfdeac8), Longe = C(0xecd3aa), Dentro = C(0xf08a80), Olho = C(0x9ddcf8), Nariz = C(0xee6a75), Pe = C(0x864d42), Rabo = C(0x864d42), Orelha = C(0x864d42), Vesgo = true, Mascara = C(0x864d42) } } };
+}
+
+public enum Acao { Sentado, Andando, Correndo, Patada, Bocejo, Dormindo, Acordando }
+
+// O comportamento, sem janela: recebe o mouse e diz onde o gato está, para onde olha e em que pose.
+public class Cerebro
+{
+    // Uma pose é uma lista de números. Misturar poses é misturar os números: por isso um movimento se liga no outro.
+    // quadril f,u · peito f,u · cabeça a partir do peito f,u · quatro patas f,s,u · rabo: subida, curva, lado · abaixar a cabeça
+    const int N = 23;
+    static readonly double[]
+        DePe = { -19,25, 13,26, 14,20, 15,7,0, 15,-7,0, -20,7,0, -20,-7,0, .9,.16,0, 0,0 },
+        Senta = { -11,15, 3,32, 6,20, 10,6,0, 10,-6,0, 3,13,0, 3,-13,0, -.1,.24,.13, 0,0 },
+        Deita = { -15,13, 10,12, 12,10, 25,8,0, 24,-8,0, -4,14,0, -6,-13,0, -.1,0,.33, .35,0 },
+        Estica = { -17,29, 13,14, 13,11, 38,7,0, 38,-7,0, -20,8,0, -20,-8,0, 1.1,.14,0, -.25,0 };
+
+    public double X, Y, Vel;           // a posição dos pés, em pixels da tela
+    public Acao Acao = Acao.Sentado;
+    public double T;                   // tempo na ação atual
+    public bool Esquerda { get { return Math.Cos(Giro) < 0; } }
+    // O que o desenho usa
+    public double Giro = .95, CabecaGiro, CabecaSobe, Olho = 1, Pupila = .4, Boca, Pata, Tempo, Vesgo, Escala = 1;
+    public RectangleF Area;            // se não é vazia, ele não sai deste pedaço da tela
+    public readonly double[] P = (double[])Senta.Clone();
+    public Veste Veste = new Veste();
+    public double Fase { get { return fase; } }
+    public double Deitado { get { return pesos[4]; } }
+    double vx, vy; bool freia;         // a velocidade tem direção: para inverter, ele freia, vira e arranca
+    double parado, fase, pisca = 3, envesga = 3, lado = 1;
+    readonly double[] pesos = { 1, 0, 0, 0, 0, 0 }, alvo = new double[6];      // sentado, de pé, andando, correndo, deitado, esticado
+    readonly double[][] poses = { Senta, DePe, new double[N], new double[N], Deita, Estica };
+    readonly Random sorte = new Random();
+    public double Sentar { get { return Math.Min(1, pesos[0] + pesos[4]); } }
+
+    public Cerebro(double x, double y) { X = x; Y = y; }
+    static double Lim(double v, double a, double b) { return v < a ? a : v > b ? b : v; }
+    public static double Suave(double x) { x = Lim(x, 0, 1); return x * x * (3 - 2 * x); }
+    static double Volta(double a) { return Math.Atan2(Math.Sin(a), Math.Cos(a)); }
+    static double Perto(double dt, double k) { return 1 - Math.Exp(-dt * k); }
+    void Mudar(Acao a) { if (a == Acao) return; Acao = a; T = 0; }
+
+    static readonly double[] FaseAnda = { .25, .75, 0, .5 }, FaseCorre = { .5, .6, 0, .1 };
+    static void Passada(double[] p, double f, bool corre)
+    {
+        // Cada pata: no chão ela vai para trás; no ar ela volta para a frente.
+        double S = corre ? 36 : 21, D = corre ? .4 : .62, alto = corre ? 11 : 7, a = 2 * Math.PI * f;
+        Array.Copy(DePe, p, N);
+        for (int i = 0; i < 4; i++)
+        {
+            double q = (f + (corre ? FaseCorre : FaseAnda)[i]) % 1; int k = 6 + i * 3;
+            if (q < D) p[k] += S / 2 - S * q / D;
+            else { double w = (q - D) / (1 - D); p[k] += -S / 2 + S * Suave(w); p[k + 2] = alto * Math.Sin(Math.PI * w); }
+        }
+        if (corre)
+        {
+            p[0] += 5 * Math.Cos(a); p[1] += 3 * Math.Sin(a) + 1; p[2] += 3 - 4 * Math.Cos(a); p[3] += -3 * Math.Sin(a) - 1; p[5] -= 3;
+            p[18] = .25 + .15 * Math.Sin(a); p[19] = .05; p[21] = -.05;
+        }
+        else { p[1] += Math.Sin(2 * a); p[3] += Math.Sin(2 * a + 1.5); p[20] = .05 * Math.Sin(a); }
+    }
+
+    void Prender(ref double x, ref double y, double e)
+    {
+        if (Area.IsEmpty) return;
+        x = Math.Max(Area.Left + 55 * e, Math.Min(Area.Right - 55 * e, x)); y = Math.Max(Area.Top + 100 * e, Math.Min(Area.Bottom - 16 * e, y));
+    }
+    // Ao aparecer, ele já nasce dentro da área, e não vem correndo por cima de outra janela.
+    public void Entrar(double e) { Prender(ref X, ref Y, e); }
+
+    // e é a escala do desenho em pixels; dt em segundos.
+    public void Passo(double dt, double mx, double my, bool clicou, double e)
+    {
+        Tempo += dt; T += dt; Escala = e;
+        // Ele para ao lado do mouse, com a cabeça na altura da seta, sem cobrir o que está embaixo dela.
+        bool mov = Acao == Acao.Andando || Acao == Acao.Correndo;
+        // Se o mouse passa por cima dele, ele para primeiro. Só anda de novo se o mouse for para longe.
+        // Com o mouse em cima, ele fica sentado e só a cabeça acompanha.
+        bool sobre = !mov && Math.Abs(mx - X) < 60 * e && my > Y - 105 * e && my < Y + 25 * e;
+        if (Math.Abs(mx - X) > (sobre ? 40 : 14) * e) { double l = mx >= X ? 1 : -1; if (l != lado) { lado = l; freia = mov; } }
+        double ax = mx - lado * 50 * e, ay = my + 38 * e; Prender(ref ax, ref ay, e);
+        double dx = ax - X, dy = ay - Y, d = Math.Sqrt(dx * dx + dy * dy);
+        if (d > 44 * e || !mov) freia = false;
+        bool longe = !sobre && d > (mov && !freia ? 2 : 44) * e || mov && Vel > 60 * e;
+        if (clicou && !mov && Acao != Acao.Acordando)
+        {
+            parado = 0; bool dormia = Acao == Acao.Dormindo;
+            Mudar(dormia ? Acao.Acordando : Acao.Patada); if (!dormia) T = 0;
+        }
+        if (Acao == Acao.Dormindo) { if (longe) Mudar(Acao.Acordando); }
+        else if (Acao == Acao.Acordando) { if (T > .95) { Mudar(Acao.Sentado); parado = 0; } }
+        // Duas marcas de velocidade, para não trocar de nome toda hora no limite.
+        else if (longe) { Mudar(Vel > (Acao == Acao.Correndo ? 230 : 280) * e ? Acao.Correndo : Acao.Andando); parado = 0; }
+        else if (Acao == Acao.Patada) { if (T > .5) Mudar(Acao.Sentado); }
+        else if (Acao == Acao.Bocejo) { if (T > 1.7) Mudar(Acao.Dormindo); }
+        else { Mudar(Acao.Sentado); parado += dt; if (parado > 9) { Mudar(Acao.Bocejo); parado = 0; } }
+        mov = Acao == Acao.Andando || Acao == Acao.Correndo;
+
+        // Freia antes de chegar: a velocidade cai com a distância que falta.
+        double alvoV = mov && !freia ? Math.Min(1300 * e, Math.Sqrt(2 * 1500 * e * d) * .8 + 12 * e) : 0;
+        double ux = d > 0 ? dx / d : 0, uy = d > 0 ? dy / d : 0, ex = ux * alvoV - vx, ey = uy * alvoV - vy, falta = Math.Sqrt(ex * ex + ey * ey);
+        double forca = (vx * ux + vy * uy >= Vel * .9 && alvoV > Vel ? 1700 : 5000) * e * dt, parte = falta > forca ? forca / falta : 1;
+        if (mov) { vx += ex * parte; vy += ey * parte; } else vx = vy = 0;
+        Vel = Math.Sqrt(vx * vx + vy * vy);
+        if (d > 0 && Vel < 150 * e && Vel * dt >= d && vx * ux + vy * uy > Vel * .9) { X += dx; Y += dy; } else { X += vx * dt; Y += vy * dt; }
+        Prender(ref X, ref Y, e);
+
+        // Para que lado o corpo aponta. Parado, ele fica de três quartos, virado para o lado do mouse.
+        double alvoG = Giro;
+        if (!mov) alvoG = lado > 0 ? .95 : Math.PI - .95; else if (d > 8 * e && !freia) alvoG = Math.Atan2(dy, dx);
+        double vira = Volta(alvoG - Giro);
+        // Meia-volta: sempre pela frente, mostrando o rosto. Sem esta regra, ele hesitava entre os dois lados.
+        if (Math.Abs(vira) > 2.4 && Math.Sin(Giro + vira / 2) < 0) vira -= Math.Sign(vira) * 2 * Math.PI;
+        Giro = Volta(Giro + Lim(vira * Perto(dt, mov ? 11 : 7), -16 * dt, 16 * dt));
+
+        // O peso de cada pose anda até o alvo. Correr e andar se misturam conforme a velocidade.
+        double vr = Vel / e, r = Suave((vr - 170) / 200), m = Suave(vr / 45), soma = 0;
+        alvo[1] = mov ? 1 - m : 0; alvo[2] = mov ? m * (1 - r) : 0; alvo[3] = mov ? m * r : 0;
+        alvo[4] = Acao == Acao.Dormindo ? 1 : 0; alvo[5] = Acao == Acao.Acordando && T < .62 ? 1 : 0;
+        alvo[0] = mov || alvo[4] + alvo[5] > 0 ? 0 : 1;
+        double k = Perto(dt, Acao == Acao.Dormindo ? 5 : 12);
+        for (int i = 0; i < 6; i++) { pesos[i] += (alvo[i] - pesos[i]) * k; soma += pesos[i]; }
+        // O passo acompanha o chão que ele anda.
+        fase = (fase + dt * Math.Min(3.4, vr / (34 + 56 * r))) % 1;
+        Passada(poses[2], fase, false); Passada(poses[3], fase, true);
+        for (int j = 0; j < N; j++) { double v = 0; for (int i = 0; i < 6; i++) v += poses[i][j] * pesos[i]; P[j] = v / soma; }
+
+        // A cabeça segue o mouse, mesmo numa mexida pequena.
+        double hx = mx - X, hz = Y - 48 * e - my, dorme = pesos[4] / soma, kc = Perto(dt, 11);
+        double rel = Volta(Math.Atan2(80 * e, hx) - Giro) * (1 - dorme) * (mov ? .45 : 1), sobe = Math.Atan2(hz, Math.Sqrt(hx * hx + 6400 * e * e)) * .75;
+        CabecaGiro += (Lim(rel, -1.25, 1.25) - CabecaGiro) * kc; CabecaSobe += (sobe * (1 - dorme) - CabecaSobe) * kc;
+
+        double boceja = Acao == Acao.Bocejo ? Suave(T / .45) * Suave((1.6 - T) / .4) : 0;
+        Boca += (boceja - Boca) * Perto(dt, 16);
+        Pata = Acao == Acao.Patada ? Math.Sin(Math.PI * Lim(T / .46, 0, 1)) : Pata * Math.Exp(-dt * 16);
+        pisca -= dt; if (pisca < -.13) pisca = 2.5 + sorte.NextDouble() * 4;
+        // De vez em quando, o siamês fica vesgo por um segundo e meio. Os outros não usam este número.
+        envesga -= dt; if (envesga < -1.5) envesga = 5 + sorte.NextDouble() * 6;
+        Vesgo += ((envesga < 0 ? 1 : 0) - Vesgo) * Perto(dt, 9);
+        bool fechado = Acao == Acao.Dormindo || Acao == Acao.Acordando && T < .6 || boceja > .5 || pisca < 0;
+        Olho += ((fechado ? 0 : 1) - Olho) * Perto(dt, 22);
+        double pup = Acao == Acao.Patada || r > .5 && mov ? 1 : mov ? .6 : d < 60 * e && parado < .8 ? .55 : .22;
+        Pupila += (pup - Pupila) * Perto(dt, 7);
+    }
+}
+
+// O desenho: círculos ligados formam uma silhueta só. Branco por fora, preto por dentro, e o rosto por cima.
+public static class Desenho
+{
+    const double Cam = .38; static readonly double CS = Math.Sin(Cam), CC = Math.Cos(Cam);
+    // A janela, em unidades do gato, com os pés em (Meio, Chao). Todos os movimentos cabem nela, em qualquer ângulo.
+    const float Meio = 112, Chao = 136, Baixo = 36;
+    public static Size Tela(float e) { return new Size(2 * (int)Math.Ceiling(Meio * e), (int)Math.Ceiling((Chao + Baixo) * e)); }
+    public static Point Pes(float e) { return new Point((int)Math.Ceiling(Meio * e), (int)Math.Round(Chao * e)); }
+
+    static PointF Ver(double x, double y, double z) { return new PointF((float)x, (float)(y * CS - z * CC)); }
+    static double Vis(double y, double z) { return y * CC + z * CS; }
+    // Uma parte em três tamanhos: ela mesma, a borda de fora e o risco fino entre as partes. Preencher a parte maior custa menos do que contornar.
+    // Só as pontas (orelhas, topete, saia) usam caneta.
+    const double Fora = 1.8, Meio2 = .9;
+    class Forma : IDisposable
+    {
+        public GraphicsPath Cheia = new GraphicsPath(FillMode.Winding), Borda = new GraphicsPath(FillMode.Winding), Risco, Pontas = new GraphicsPath(FillMode.Winding);
+        public int Camada; public Color Cor;
+        public Forma(bool linha) { if (linha) Risco = new GraphicsPath(FillMode.Winding); }
+        public void Contorno(Graphics g, Brush b, Pen c) { g.FillPath(b, Borda); if (Pontas.PointCount > 0) g.DrawPath(c, Pontas); }
+        public void Pintar(Graphics g, Color cor)
+        {
+            if (Risco != null) { if (Risco.PointCount > 0) g.FillPath(TintaRisco, Risco); if (Pontas.PointCount > 0) g.DrawPath(CanetaRisco, Pontas); }
+            using (var b = new SolidBrush(cor)) g.FillPath(b, Cheia);
+        }
+        public void Dispose() { Cheia.Dispose(); Borda.Dispose(); Pontas.Dispose(); if (Risco != null) Risco.Dispose(); }
+    }
+    static readonly SolidBrush TintaRisco = new SolidBrush(Color.FromArgb(28, 26, 32));
+    static readonly Pen CanetaRisco = new Pen(TintaRisco.Color, 1.8f) { LineJoin = LineJoin.Round };
+    static void Circulo(GraphicsPath p, PointF a, double r) { float q = (float)r; p.AddEllipse(a.X - q, a.Y - q, 2 * q, 2 * q); }
+    static void Bola(Forma p, PointF a, double r) { Circulo(p.Cheia, a, r); Circulo(p.Borda, a, r + Fora); if (p.Risco != null) Circulo(p.Risco, a, r + Meio2); }
+    static void Ponta(Forma p, params PointF[] l) { Poli(p.Cheia, l); Poli(p.Pontas, l); }
+    // Todo polígono vai na mesma volta dos círculos. Ao contrário, um apagaria o outro e abriria um furo.
+    static void Poli(GraphicsPath p, params PointF[] l)
+    {
+        float ar = 0; for (int i = 0; i < l.Length; i++) { var w = l[(i + 1) % l.Length]; ar += l[i].X * w.Y - w.X * l[i].Y; }
+        if (ar < 0) Array.Reverse(l); p.AddPolygon(l);
+    }
+    static PointF Na(PointF o, double r, double g) { return new PointF(o.X + (float)(r * Math.Cos(g)), o.Y + (float)(r * Math.Sin(g))); }
+    static void Liga(Forma p, PointF a, double ra, PointF b, double rb)
+    {
+        Bola(p, b, rb); double dx = b.X - a.X, dy = b.Y - a.Y, d = Math.Sqrt(dx * dx + dy * dy); if (d <= Math.Abs(ra - rb) + .01) return;
+        double t = Math.Atan2(dy, dx), k = Math.Acos((ra - rb) / d);
+        Faixa(p.Cheia, a, ra, b, rb, t, k); Faixa(p.Borda, a, ra + Fora, b, rb + Fora, t, k); if (p.Risco != null) Faixa(p.Risco, a, ra + Meio2, b, rb + Meio2, t, k);
+    }
+    static void Faixa(GraphicsPath p, PointF a, double ra, PointF b, double rb, double t, double k) { Poli(p, Na(a, ra, t - k), Na(b, rb, t - k), Na(b, rb, t + k), Na(a, ra, t + k)); }
+    static void Oval(Graphics g, Color c, double x, double y, double rx, double ry) { using (var b = new SolidBrush(c)) Oval(g, b, x, y, rx, ry); }
+    static void Oval(Graphics g, Brush b, double x, double y, double rx, double ry) { g.FillEllipse(b, (float)(x - rx), (float)(y - ry), (float)(2 * rx), (float)(2 * ry)); }
+
+    static readonly SolidBrush Pupila = new SolidBrush(Color.FromArgb(11, 11, 13)), Boca = new SolidBrush(Color.FromArgb(125, 39, 52)), Lingua = new SolidBrush(Color.FromArgb(240, 138, 155));
+    static Pen Redonda(Color c, float w) { return new Pen(c, w) { StartCap = LineCap.Round, EndCap = LineCap.Round }; }
+
+    // Desenha com os pés em (x, y).
+    public static void Gato(Graphics g, Cerebro c, float x, float y, float e)
+    {
+        var pelo = Pelo.Turma[c.Veste.Gato]; bool ln = pelo.Linha; var p = c.P; double cg = Math.Cos(c.Giro), sg = Math.Sin(c.Giro), senta = c.Sentar, resp = Math.Sin(c.Tempo * (c.Acao == Acao.Dormindo ? 1.7 : 2.6)) * .5;
+        Func<double, double, double, PointF> T = (f, s, u) => Ver(f * cg - s * sg, f * sg + s * cg, u);
+        using (Forma P = new Forma(ln), R = new Forma(ln), C = new Forma(ln))
+        using (var pontas = new GraphicsPath(FillMode.Winding))
+        {
+            // Corpo
+            PointF q = T(p[0], 0, p[1]), t = T(p[2], 0, p[3] + resp); double rq = 14.5 + resp * .6, rt = 12.5;
+            Bola(P, q, rq); Liga(P, q, rq, t, rt);
+            // Patas: ombro ou quadril, joelho, pé. As de trás do corpo são pintadas antes dele.
+            var patas = new List<Membro>();
+            for (int i = 0; i < 4; i++)
+            {
+                int k = 6 + i * 3, s = i % 2 == 1 ? -1 : 1; bool frente = i < 2; double f = p[k], ps = p[k + 1], u = p[k + 2] + 4.5;
+                if (c.Pata > .01 && i == (cg > 0 ? 1 : 0)) { f += 20 * c.Pata; u += 34 * c.Pata; ps += s * 17 * c.Pata; }
+                double bf = frente ? p[2] : p[0], bu = (frente ? p[3] : p[1]) - 2, bs = s * (frente ? 5.5 : 6.5 + 2.5 * senta), df = f - bf, du = u - bu, dd = Math.Sqrt(df * df + du * du);
+                double dobra = Math.Sqrt(Math.Max(0, 729 - dd * dd)) * .3 * (frente ? -1 : 1), v = dd > 0 ? dd : 1;
+                PointF jo = T((bf + f) / 2 - du / v * dobra, (bs + ps) / 2, Math.Max(5, (bu + u) / 2 + df / v * dobra)), a = T(bf, bs, bu), b = T(f, ps, u);
+                double ra = frente ? 7.5 : 9.5 + 2.5 * senta, rj = frente ? 6 : 7;
+                var dedo = T(f + 3, ps, u); var w = new Membro { Pata = new Forma(ln), Alto = new PointF((jo.X + b.X * 1.6f) / 2.6f, (jo.Y + b.Y * 1.6f) / 2.6f), Pe = b, Dedo = dedo, Ombro = new PointF(a.X, a.Y - 1), Raio = ra + 1.2, Fundo = (bf - (p[0] + p[2]) / 2) * sg * .6 + bs * cg };
+                Bola(w.Pata, a, ra); Liga(w.Pata, a, ra, jo, rj); Liga(w.Pata, jo, rj, b, 5); Liga(w.Pata, b, 5, dedo, 5); patas.Add(w);
+            }
+            patas.Sort((a, b) => a.Fundo.CompareTo(b.Fundo));
+            var junta = new PointF[11];
+            // Rabo: dez juntas, cada uma vira um pouco mais que a anterior
+            {
+                double f = p[0] - 11, s = 0, u = p[1] + 3, el = p[18], az = 0, on = Math.Sin(c.Tempo * 2.1), l = cg > 0 ? 1 : -1; var ant = T(f, s, u);
+                Bola(R, ant, 5.4); junta[0] = ant;
+                for (int i = 1; i <= 10; i++)
+                {
+                    az += p[20] * l + .05 * Math.Sin(c.Tempo * 2.1 - i * .5); el += p[19] + (i > 6 ? .07 * on : 0);
+                    f -= Math.Cos(el) * Math.Cos(az) * 6.4; s += Math.Cos(el) * Math.Sin(az) * 6.4; u = Math.Max(4.6, u + Math.Sin(el) * 6.4);
+                    var n = T(f, s, u); Liga(R, ant, 5.4 - (i - 1) * .1, n, 5.4 - i * .1); ant = n; junta[i] = n;
+                }
+            }
+            // Cabeça: base própria (F à frente, S de lado, U para cima), que gira separada do corpo
+            double hy = c.Giro + c.CabecaGiro, hp = c.CabecaSobe - p[21] + c.Boca * .35, ch = Math.Cos(hy), sh = Math.Sin(hy), cp = Math.Cos(hp), sp = Math.Sin(hp), hf = p[2] + p[4], hu = p[3] + p[5] + resp;
+            double Fx = ch * cp, Fy = sh * cp, Fz = sp, Ux = -ch * sp, Uy = -sh * sp, Uz = cp;
+            Func<double, double, double, PointF> D = (a, b, d) => Ver(a * Fx - b * sh + d * Ux, a * Fy + b * ch + d * Uy, a * Fz + d * Uz);
+            var centro = T(hf, 0, hu);
+            Func<double, double, double, PointF> H = (a, b, d) => { var w = D(a, b, d); return new PointF(centro.X + w.X, centro.Y + w.Y); };
+            Liga(P, t, rt, H(-2, 0, -4), 11); Bola(C, H(0, 0, 1), 18.5); Bola(C, H(3, 6, -3), 14.5); Liga(C, H(3, 6, -3), 14.5, H(3, -6, -3), 14.5); Bola(C, H(14, 0, -7), 7);
+            for (int l = -1; l <= 1; l += 2)
+            {
+                // Orelha: quatro triângulos até a ponta, para aparecer de qualquer lado.
+                PointF po = H(-1, l * 15.5, 29.5), A = H(1, l * 2, 16.5), B = H(1, l * 18, 4), G = H(-10, l * 10, 9), E = H(9, l * 10, 11);
+                Ponta(C, A, po, B); Ponta(C, G, po, E); Ponta(C, A, po, G); Ponta(C, B, po, G);
+                Poli(pontas, A, po, B); Poli(pontas, G, po, E); Poli(pontas, A, po, G); Poli(pontas, B, po, G);
+            }
+            // Topetinho
+            Ponta(C, H(2, -7, 16), H(-2, -3, 24), H(2, 0, 16)); Ponta(C, H(2, -2.5, 16), H(0, 1.5, 26), H(2, 4.5, 16)); Ponta(C, H(2, 1, 16), H(0, 5, 22.5), H(2, 8, 16));
+
+            var pecas = Vestir(c, p, resp, T, H, (f, s, u) => Vis(f * sg + s * cg, u), R, ln);
+
+            var guarda = g.Save(); g.SmoothingMode = SmoothingMode.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.Half; g.TranslateTransform(x, y); g.ScaleTransform(e, e);
+            double vista = Vis(Fy, Fz); bool costas = Vis(sg, 0) < -.3;
+            // Um disco preso na cabeça: a é o giro, b a altura, em radianos. faz desenha com o centro em 0,0.
+            Action<double, double, double, Action> disco = (a, b, raio, faz) =>
+            {
+                double ca = Math.Cos(a), sa = Math.Sin(a), cb = Math.Cos(b), sb = Math.Sin(b), x0 = ca * cb, y0 = sa * cb;
+                if (Vis(x0 * Fy + y0 * ch + sb * Uy, x0 * Fz + sb * Uz) < .08) return;
+                var s = g.Save(); Preso(g, D(-sa, ca, 0), D(-ca * sb, -sa * sb, cb), H(raio * x0, raio * y0, raio * sb + 1)); faz(); g.Restore(s);
+            };
+            Action<GraphicsPath, Action> dentroDe = (q0, faz) => { var s = g.Save(); g.SetClip(q0, CombineMode.Intersect); faz(); g.Restore(s); };
+            Action<Color, Action<GraphicsPath>> mancha = (w, faz) => { using (var q0 = new GraphicsPath(FillMode.Winding)) using (var b = new SolidBrush(w)) { faz(q0); g.FillPath(b, q0); } };
+
+            Action pintaRabo = () =>
+            {
+                R.Pintar(g, pelo.Rabo.IsEmpty ? pelo.Cor : pelo.Rabo); if (pelo.Marca.IsEmpty) return;
+                mancha(pelo.Marca, m => { for (int i = 0; i < 10; i++) if (pelo.Listras ? i % 3 == 1 || i == 9 : i > 7) Tubo(m, junta[i], 5.4 - i * .1, junta[i + 1], 5.3 - i * .1); });
+            };
+            Action<Membro, Color> pintaPata = (w, cor) =>
+            {
+                w.Pata.Pintar(g, cor);
+                if (!pelo.Pe.IsEmpty) mancha(pelo.Pe, m => { Tubo(m, w.Alto, 5.3, w.Pe, 5); Tubo(m, w.Pe, 5, w.Dedo, 5); });
+                // Perto do ombro, a pata se junta ao corpo sem risco.
+                if (ln && cor == pelo.Cor) dentroDe(P.Cheia, () => Oval(g, cor, w.Ombro.X, w.Ombro.Y, w.Raio, w.Raio));
+            };
+            // Marcas do tronco: pontos na superfície, de cima para os lados. Só as que olham para quem vê.
+            Action marcas = () => mancha(pelo.Marca, m =>
+            {
+                double xf = p[2], xu = p[3] + resp, df = p[0] - xf, du = p[1] - p[3], dd = Math.Sqrt(df * df + du * du), af = df / dd, au = du / dd;
+                Action<double, double, double> lugar = (k, a, raio) =>
+                {
+                    double b = Math.Cos(a), n = Math.Sin(a), rr = 12.5 + 2 * k; if (Vis(-au * b * sg + n * cg, af * b) < 0) return;
+                    Circulo(m, T(xf + df * k - au * b * rr, n * rr, xu + du * k + af * b * rr), raio);
+                };
+                if (pelo.Listras) foreach (double k in Listras) for (int i = -5; i <= 5; i++) lugar(k, Math.PI + i * .24, 2.5 - Math.Abs(i) * .22);
+                if (pelo.Manchas) { lugar(.5, Math.PI - .5, 7); lugar(.95, Math.PI - 1.15, 4.6); lugar(.7, Math.PI + .8, 5.6); }
+            });
+            Action pintaCabeca = () =>
+            {
+                C.Pintar(g, pelo.Cor);
+                // A parte de dentro da orelha fica presa na orelha, e a cabeça cobre a base dela. Sem isso, ela parece solta na testa.
+                if (!pelo.Orelha.IsEmpty) using (var b = new SolidBrush(pelo.Orelha)) g.FillPath(b, pontas);
+                if (vista > .05) dentroDe(pontas, () =>
+                {
+                    using (var b = new SolidBrush(Color.FromArgb((int)(255 * Cerebro.Suave(vista * 3)), pelo.Dentro)))
+                        for (int l = -1; l <= 1; l += 2) g.FillPolygon(b, new[] { H(5, l * 6, 16.5), H(1, l * 14.6, 26), H(5, l * 15.3, 10) });
+                });
+                var o = H(0, 0, 1); Oval(g, pelo.Cor, o.X, o.Y, 18.3, 18.3);
+                if (!pelo.Mascara.IsEmpty || !pelo.Focinho.IsEmpty || pelo.Manchas || pelo.Listras) dentroDe(C.Cheia, () =>
+                {
+                    if (!pelo.Mascara.IsEmpty) disco(0, -.22, 18.6, () => Oval(g, pelo.Mascara, 0, 0, 12.5, 11.5));
+                    if (!pelo.Focinho.IsEmpty) disco(0, -.55, 18.6, () => Oval(g, pelo.Focinho, 0, 0, 10, 7.5));
+                    if (pelo.Manchas) disco(-.5, .16, 18.4, () => Oval(g, pelo.Marca, 0, 0, 9.6, 11));
+                    if (pelo.Listras) for (int i = -1; i <= 1; i++) disco(i * .3, .95, 18.4, () => Oval(g, pelo.Marca, 0, 0, 1.5, 4));
+                });
+                // Olhos: vistos de lado, eles se achatam sozinhos.
+                for (int k0 = -1; k0 <= 1; k0 += 2)
+                {
+                    int l = k0;
+                    disco(l * .44, 0, 18.6, () =>
+                    {
+                        double ab = c.Olho; if (ab < .3) { using (var f = Redonda(pelo.Fecha, 1.7f)) g.DrawArc(f, -4.9f, -7.3f, 9.8f, 9.8f, 28.6f, 122.7f); return; }
+                        if (ln) Oval(g, TintaRisco, 0, 0, 8.3, 8.8 * ab);
+                        Oval(g, pelo.Olho, 0, 0, 7.3, 7.8 * ab); double ve = pelo.Vesgo ? c.Vesgo : 0, desce = pelo.Tedio ? 2 : ve * 1.2, px = -l * (.6 + 3.3 * ve);
+                        Oval(g, Pupila, px, -desce * ab, Math.Min((1.5 + 3.9 * c.Pupila) * (ln ? 1.12 : 1) + (ln ? .8 : 0), 7.4 - 3.9 * ve), Math.Min(4.6 + c.Pupila - ve, 7.6 - desce) * ab);
+                        Oval(g, Brushes.White, px + 1.2, (2.4 - desce * 1.6) * ab, 1.25, 1.25);
+                        // Cara de tédio: a pálpebra cobre a metade de cima. Ela abre quando ele caça.
+                        double alto = .8 + 5 * Math.Max(0, Math.Min(1, c.Pupila * 1.6 - .6)), ry = 7.8 * ab;
+                        if (pelo.Tedio && alto < ry)
+                        {
+                            double a0 = Math.Asin(alto / ry); var q0 = new PointF[13]; for (int i = 0; i < 13; i++) { double a = a0 + (Math.PI - 2 * a0) * i / 12; q0[i] = new PointF((float)(7.4 * Math.Cos(a)), (float)(ry * Math.Sin(a))); }
+                            using (var b = new SolidBrush(pelo.Marca)) g.FillPolygon(b, q0); using (var f = Redonda(TintaRisco.Color, 1.1f)) g.DrawLine(f, q0[0], q0[12]);
+                        }
+                    });
+                }
+                if (vista < .15) return;
+                var s = g.Save(); Preso(g, D(0, 1, 0), D(0, 0, 1), H(20, 0, -6.5)); Oval(g, pelo.Nariz, 0, 1.2, 1.7, 1.1); double bo = c.Boca;
+                if (bo > .08)
+                {
+                    Oval(g, Boca, 0, -2 - 4 * bo, 4.6, 5.4 * bo); Oval(g, Lingua, 0, -2 - 6.2 * bo, 3.1, 2.7 * bo);
+                    for (int l = -1; l <= 1; l += 2) g.FillPolygon(Brushes.White, new[] { new PointF(l * 1.2f, 0), new PointF(l * 3.4f, -.6f), new PointF(l * 2.3f, -3.2f) });
+                }
+                else if (pelo.Boca == "o" && c.Olho > .3) { Oval(g, pelo.Risco, 0, -3.4, 1.9, 2.5); Oval(g, Lingua, 0, -3.7, 1, 1.5); }
+                else
+                {
+                    if (pelo.Boca == "lingua" && c.Olho > .3) { Oval(g, pelo.Risco, 0, -4.2, 2.5, 3.2); Oval(g, Lingua, 0, -4.1, 1.8, 2.6); }
+                    using (var f = Redonda(pelo.Risco, .9f)) { g.DrawBezier(f, -3.4f, -1.6f, -2.2f, -3f, -1.1f, -2.8f, 0, -1.2f); g.DrawBezier(f, 0, -1.2f, 1.1f, -2.8f, 2.2f, -3f, 3.4f, -1.6f); }
+                }
+                g.Restore(s);
+            };
+            Action<int> veste = camada => { foreach (var z in pecas) if (z == R ? camada == 0 : z.Camada == camada) { if (z == R) pintaRabo(); else z.Pintar(g, z.Cor); } };
+
+            using (var tinta = new SolidBrush(pelo.Traco)) using (var caneta = new Pen(pelo.Traco, 3.6f) { LineJoin = LineJoin.Round })
+            {
+                foreach (var z in new[] { P, R, C }) z.Contorno(g, tinta, caneta);
+                foreach (var z in patas) z.Pata.Contorno(g, tinta, caneta);
+                foreach (var z in pecas) if (z != R) z.Contorno(g, tinta, caneta);
+            }
+            // Do mais longe para o mais perto.
+            if (costas) pintaCabeca(); else pintaRabo();
+            foreach (var z in patas) if (z.Fundo < 0) pintaPata(z, pelo.Longe);
+            P.Pintar(g, pelo.Cor); if (!pelo.Marca.IsEmpty) dentroDe(P.Cheia, marcas);
+            foreach (var z in patas) if (z.Fundo >= 0) pintaPata(z, pelo.Cor);
+            if (costas && ln) { var o = H(0, 0, 1); Oval(g, pelo.Cor, o.X, o.Y, 17.7, 17.7); }   // tira o risco do pescoço de cima da cabeça
+            if (costas) pintaRabo();
+            veste(0); if (!costas) pintaCabeca(); veste(1);
+            foreach (var z in patas) z.Pata.Dispose(); foreach (var z in pecas) if (z != R) z.Dispose();
+            g.Restore(guarda);
+        }
+    }
+    class Membro { public Forma Pata; public PointF Alto, Pe, Dedo, Ombro; public double Raio, Fundo; }
+    static readonly double[] Listras = { .22, .55, .9 };
+    static void Tubo(GraphicsPath m, PointF a, double ra, PointF b, double rb)
+    {
+        Circulo(m, a, ra); Circulo(m, b, rb); double dx = b.X - a.X, dy = b.Y - a.Y, d = Math.Sqrt(dx * dx + dy * dy); if (d > Math.Abs(ra - rb) + .01) Faixa(m, a, ra, b, rb, Math.Atan2(dy, dx), Math.Acos((ra - rb) / d));
+    }
+
+    // Casco: o contorno que abraça todos os pontos.
+    static PointF[] Casco(List<PointF> l)
+    {
+        l.Sort((a, b) => a.X != b.X ? a.X.CompareTo(b.X) : a.Y.CompareTo(b.Y)); var tudo = new List<PointF>();
+        for (int v = 0; v < 2; v++)
+        {
+            var h = new List<PointF>();
+            foreach (var q in l) { while (h.Count > 1 && Cruz(h[h.Count - 2], h[h.Count - 1], q) <= 0) h.RemoveAt(h.Count - 1); h.Add(q); }
+            h.RemoveAt(h.Count - 1); tudo.AddRange(h); l.Reverse();
+        }
+        return tudo.ToArray();
+    }
+    static float Cruz(PointF a, PointF b, PointF q) { return (b.X - a.X) * (q.Y - a.Y) - (b.Y - a.Y) * (q.X - a.X); }
+
+    // Os adereços, presos aos ossos. Camada 0 fica sobre o corpo; camada 1, sobre a cabeça. T e H dão o ponto na tela a partir do corpo e da cabeça; V diz quanto uma direção aponta para quem olha.
+    static List<Forma> Vestir(Cerebro c, double[] p, double resp, Func<double, double, double, PointF> T, Func<double, double, double, PointF> H, Func<double, double, double, double> V, Forma rabo, bool linha)
+    {
+        var l = new List<Forma>(); var v = c.Veste; var cor = Veste.Cores[v.Cor];
+        Func<int, int, Forma> nova = (camada, tom) => { var f = new Forma(linha) { Camada = camada, Cor = cor[tom] }; l.Add(f); return f; };
+        double vento = Math.Min(1, c.Vel / Math.Max(.1, c.Escala) / 420), bal = Math.Sin(c.Tempo * 3) * .6 + Math.Sin(c.Fase * 4 * Math.PI) * 1.5 * Math.Min(1, vento * 3), xf = p[2], xu = p[3] + resp;
+        if (v.Corpo != "")
+        {
+            // Saia: um cone entre dois anéis em volta do tronco, com babado na barra.
+            double df = p[0] - p[2], du = p[1] - p[3], dd = Math.Sqrt(df * df + du * du), af = df / dd, au = du / dd;
+            Func<double, double, int, List<PointF>> anel = (k, raio, n) =>
+            {
+                var q = new List<PointF>();
+                for (int i = 0; i < n; i++) { double a = i * 2 * Math.PI / n, b = Math.Cos(a) * raio; q.Add(T(xf + df * k - au * b, Math.Sin(a) * raio, Math.Max(2, xu + du * k + af * b))); }
+                return q;
+            };
+            var cinto = anel(.52, 13.6, 16); var barra = anel(1 + 5 / dd, 17 + 4 * c.Sentar + bal * .4, 14);
+            if (v.Corpo == "vestido") { var f = nova(0, 0); var a = T(xf + 1, 0, xu + 1); Bola(f, a, 13.6); Liga(f, a, 13.6, T(xf + df * .6, 0, xu + du * .6), 14); }
+            var babado = nova(0, 1); foreach (var q in barra) Bola(babado, q, 4.2);
+            var todos = new List<PointF>(cinto); todos.AddRange(barra); Ponta(nova(0, 0), Casco(todos));
+            var conta = nova(0, 2);
+            for (int i = 0; i < 16; i++) { double a = i * Math.PI / 8; if (V(-au * Math.Cos(a), Math.Sin(a), af * Math.Cos(a)) > -.1) Bola(conta, cinto[i], 1.7); }
+            if (V(af, 0, au) > 0) l.Add(rabo);      // de costas, o rabo sai por cima da saia
+        }
+        if (v.Pescoco != "")
+        {
+            // O pescoço: eixo do peito para a cabeça. O nó fica na frente dele.
+            bool grosso = v.Pescoco == "cachecol"; double nf = p[4], nu = p[5], nd = Math.Sqrt(nf * nf + nu * nu), af = nf / nd, au = nu / nd, sobe = grosso ? .06 : .2, kf = xf + nf * sobe, ku = xu + nu * sobe, w = grosso ? 5.4 : 1.5;
+            var volta = nova(0, 0); PointF ant = PointF.Empty; bool antes = false;
+            for (int i = 0; i <= 20; i++)
+            {
+                double a = i * Math.PI / 10, b = Math.Cos(a), m = Math.Sin(a); var q = T(kf + au * b * 12.6, m * 12.6, ku - af * b * 12.6); bool ve = V(au * b, m, -af * b) > -.25;
+                if (ve && antes) { Bola(volta, ant, w); Liga(volta, ant, w, q, w); }
+                ant = q; antes = ve;
+            }
+            double of = xf + 11.5 - 5 * c.Deitado, ou = xu - 5 + 6 * c.Deitado; int camada = c.Deitado < .4 ? 1 : 0;
+            if (grosso)
+            {
+                // A ponta do cachecol cai do lado e voa para trás quando ele corre.
+                int s = c.Esquerda ? 1 : -1;
+                if (V(.35, s, 0) > -.3)
+                {
+                    double a = kf + 7, b = s * 11, d = ku - 4; var pt = new PointF[5]; pt[0] = T(a, b, d);
+                    for (int i = 1; i < 5; i++) { a -= 5.2 * vento + (i > 2 ? bal * .5 : 0); b += s * .7; d = Math.Max(4, d - 5.4 * (1 - .75 * vento)); pt[i] = T(a, b, d); }
+                    var cai = nova(0, 0); for (int i = 0; i < 4; i++) { Bola(cai, pt[i], 4); Liga(cai, pt[i], 4, pt[i + 1], 4.4); }
+                    Liga(nova(0, 2), pt[3], 4.2, new PointF((pt[3].X + pt[4].X) / 2, (pt[3].Y + pt[4].Y) / 2), 4.3); Bola(nova(0, 1), pt[0], 4.9);
+                }
+            }
+            else if (V(.8, 0, -.2) > -.1)
+            {
+                var no = T(of, 0, ou); var f = nova(camada, 0);
+                if (v.Pescoco == "borboleta") { for (int s = -1; s <= 1; s += 2) Liga(f, no, 1.6, T(of - 1, s * 8.5, ou + bal * .3), 4.8); Bola(nova(camada, 1), no, 2.7); }
+                else
+                {
+                    var m = T(of + 1.5 - vento * 6, bal * .4, ou - 11 + vento * 4); Liga(f, no, 1.9, m, 3.9);
+                    Liga(f, m, 3.9, T(of + 1 - vento * 10, bal * .8, Math.Max(3, ou - 16 + vento * 6)), .8); Bola(nova(camada, 1), no, 3);
+                }
+            }
+        }
+        if (v.Cabeca != "")
+        {
+            // Lacinho: junto da orelha, preso na cabeça.
+            var no = H(5, 9, 18.5); var f = nova(1, 0); Liga(f, no, 1.4, H(5.5, 1.5, 23), 4.7); Liga(f, no, 1.4, H(5.5, 17, 15.5), 4.7); Bola(nova(1, 1), no, 2.8);
+        }
+        return l;
+    }
+
+    // Prende o papel do desenho a um plano da cabeça.
+    static void Preso(Graphics g, PointF i, PointF j, PointF o) { using (var m = new Matrix(i.X, i.Y, j.X, j.Y, o.X, o.Y)) g.MultiplyTransform(m); }
+}

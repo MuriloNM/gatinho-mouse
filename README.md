@@ -1,0 +1,41 @@
+# Gatinho do mouse
+
+Um gatinho que segue o seu mouse no Windows. São cinco: Pretinho, Branco, Cinza, Laranja e Siamês.
+
+![Os cinco gatinhos](turma.png)
+
+## Instalar
+
+1. Baixe o `gatinho.zip` em [Releases](../../releases/latest).
+2. Clique com o botão direito no arquivo e escolha **Extrair tudo**.
+3. Abra o `gatinho.exe`. Não há mais nada para instalar.
+
+O programa não tem assinatura paga. Por isso, o Windows ou o seu antivírus pode avisar ou bloquear. Só abra se você confia em quem mandou.
+Se preferir, compile você mesmo (veja abaixo).
+
+## Usar
+
+Clique com o botão direito no gatinho perto do relógio do Windows. Ali você escolhe:
+
+- **Gatinho**, **Pescoço**, **Cabeça**, **Corpo** e **Cor**: qual deles e o que ele veste.
+- **Onde aparece**: em todo lugar, só nos programas da lista ou em todos, menos os da lista.
+- **Tamanho**.
+- **Fechar**.
+
+Para abrir junto com o Windows, aperte `Win + R`, digite `shell:startup` e ponha ali um atalho do `gatinho.exe`.
+Para remover, feche o gatinho e apague a pasta.
+
+## O que ele lê
+
+Ele lê a posição e os botões do mouse e os nomes dos programas abertos, para saber onde aparecer. Ele não lê o teclado e não usa a internet.
+Ele grava um arquivo só, `gatinho.txt`, com as suas escolhas.
+
+## Compilar
+
+O Windows já traz o compilador. Baixe o código e rode:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File compilar.ps1
+```
+
+O programa sai em `bin\gatinho.exe`.
