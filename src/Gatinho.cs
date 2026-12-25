@@ -248,7 +248,7 @@ class Janela : Form
         }
         if (dentro != IntPtr.Zero) MarcarArea();
         gato.Passo(dt, m.X, m.Y, clicou, e);
-        ritmo = escondido ? 200 : gato.Acao == Acao.Andando || gato.Acao == Acao.Correndo ? 1 : gato.Acao == Acao.Dormindo ? 40 : 15;
+        ritmo = escondido ? 200 : gato.Acao == Acao.Andando || gato.Acao == Acao.Correndo || gato.Acao == Acao.Bote ? 1 : gato.Acao == Acao.Dormindo ? 40 : 15;
         if (!escondido && !acabou) Pintar((float)e);
     }
 

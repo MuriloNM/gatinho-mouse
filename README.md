@@ -25,6 +25,13 @@ Clique com o botão direito no gatinho perto do relógio do Windows. Ali você e
 Para abrir junto com o Windows, aperte `Win + R`, digite `shell:startup` e ponha ali um atalho do `gatinho.exe`.
 Para remover, feche o gatinho e apague a pasta.
 
+## Brincar
+
+- **Clique** perto dele: ele dá um tapinha.
+- **Pare o mouse** por uns segundos: às vezes ele prepara um ataque e pula em cima.
+- **Gire o mouse** rápido em volta dele: ele fica tonto.
+- **Passe o mouse devagar** em cima dele: ele ganha carinho.
+
 ## O que ele lê
 
 Ele lê a posição e os botões do mouse e os nomes dos programas abertos, para saber onde aparecer. Ele não lê o teclado e não usa a internet.
