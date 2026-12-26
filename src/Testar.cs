@@ -62,7 +62,9 @@ static class Testar
                 System.Windows.Forms.ToolStripMenuItem cl = null; foreach (System.Windows.Forms.ToolStripMenuItem x in lista.DropDownItems) if ((string)x.Tag == "claude") cl = x;
                 bool marcado = cl != null && cl.Checked; cl.PerformClick(); bool saiu = le(a).StartsWith("menos:,"); cl.PerformClick();
                 Conferir("a lista de programas marca e desmarca (" + lista.DropDownItems.Count + " programas)", marcado && saiu && le(a) == certo); fecha(a);
-                var b = abre(); Conferir("lembra a escolha ao reabrir", le(b) == certo); fecha(b);
+                var b = abre(); Conferir("lembra a escolha ao reabrir", le(b) == certo);
+                typeof(Janela).GetMethod("Avisar", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(b, new object[] { "9.9" }); typeof(Janela).GetMethod("Avisar", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(b, new object[] { "9.10" });
+                var mb = ((System.Windows.Forms.NotifyIcon)Campo(b, "bandeja")).ContextMenuStrip; Conferir("a versão nova entra no menu uma vez só", mb.Items[0].Text == "Baixar a versão 9.10" && mb.Items[1].Text == "Pausar"); fecha(b);
                 System.IO.File.WriteAllText(arq, "onde=lua\ngatinho=dragao\ntamanho=99\ncor=abacate\nlixo\npescoco=cachecol"); var c = abre(); Conferir("ignora valor estranho no arquivo", le(c) == "tudo:claude,preto,cachecol,,,vermelho,0.85"); fecha(c);
             }
         }
@@ -244,6 +246,10 @@ static class Testar
         for (int i = 0; i < 1200; i++) { double x = c.X, y = c.Y; c.Passo(1 / 60.0, 800 + 500 * Math.Cos(i / 40.0), 500 + 300 * Math.Sin(i / 40.0), false, 1); maior = Math.Max(maior, Math.Sqrt((c.X - x) * (c.X - x) + (c.Y - y) * (c.Y - y))); }
         Conferir("segue sem saltos (maior passo " + (int)maior + " px)", maior <= 26);
         Menu();
+        Conferir("só avisa de versão maior", Versao.MaisNova("https://x/releases/tag/v1.10", "1.9") == "1.10" && Versao.MaisNova("https://x/releases/tag/v1.3", "1.3") == null && Versao.MaisNova("https://x/releases/tag/v1.2", "1.3") == null && Versao.MaisNova("https://x/releases", "1.3") == null && Versao.MaisNova("https://x/releases/tag/vabc", "1.3") == null && Versao.MaisNova(null, "1.3") == null);
+        c = new Cerebro(500, 500) { Calmo = true, Avisar = 7 }; Rodar(c, 1, 550, 462, false); bool mostra = c.Aviso > .95; bool cabe = true;
+        foreach (float k in new[] { .6f, .85f, 1.25f }) foreach (var v in Roupas) { c.Veste = v; using (var b = Foto(c, k)) cabe &= !Cortado(b); }
+        Rodar(c, 1, 1500, 462, false); bool some = c.Aviso < .1; Rodar(c, 9, 1500, 462, false); Conferir("o balãozinho aparece sentado, some andando e acaba sozinho", mostra && cabe && some && c.Aviso < .05 && c.Avisar <= 0);
         Console.WriteLine(falhas == 0 ? "Tudo confere." : falhas + " falha(s).");
         return falhas;
     }

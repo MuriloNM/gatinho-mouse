@@ -1,5 +1,5 @@
 // O gatinho que segue o mouse: uma janela transparente por cima da tela, que deixa todo clique passar.
-// Só lê a posição do mouse e se um botão está apertado. Não lê teclado e não usa rede.
+// Só lê a posição do mouse e se um botão está apertado. Não lê teclado. Usa a rede só para ver se há versão nova, ao abrir e uma vez por dia (classe Versao).
 // Grava um arquivo só, o gatinho.txt, ao lado do programa: onde aparece, em quais programas, qual gatinho, o tamanho e o que ele veste.
 using System;
 using System.Drawing;
@@ -8,6 +8,29 @@ using System.Drawing.Imaging;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
+
+// A versão nova: pergunta à página do GitHub qual é a última. Não manda nenhum dado do usuário e não baixa nada sozinho.
+public static class Versao
+{
+    public const string Atual = "1.3", Pagina = "https://github.com/MuriloNM/gatinho-mouse/releases/latest";
+    // Compara dois números de versão. Texto estranho não é versão nova.
+    public static string MaisNova(string endereco, string atual)
+    {
+        Version a, b; int i = (endereco ?? "").LastIndexOf("/tag/v"); if (i < 0) return null; string n = endereco.Substring(i + 6);
+        return Version.TryParse(n, out a) && Version.TryParse(atual, out b) && a > b ? n : null;
+    }
+    // A página responde com o endereço da última versão. Sem internet, ou com erro: nada.
+    public static string Procurar(string atual)
+    {
+        try
+        {
+            System.Net.ServicePointManager.SecurityProtocol = (System.Net.SecurityProtocolType)3072;     // TLS 1.2
+            var p = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(Pagina); p.Method = "HEAD"; p.AllowAutoRedirect = false; p.UserAgent = "gatinho"; p.Timeout = 15000;
+            using (var r = p.GetResponse()) return MaisNova(r.Headers["Location"], atual);
+        }
+        catch (Exception) { return null; }
+    }
+}
 
 static class Win
 {
@@ -51,6 +74,7 @@ class Janela : Form
     readonly System.Collections.Generic.List<string> lugares = new System.Collections.Generic.List<string> { "claude" };
     IntPtr dentro;                     // no modo "so", a janela em que ele está
     bool apertado, escondido, pausado;
+    string nova;                       // a versão nova, se há uma
     volatile int ritmo = 1; volatile bool acabou;
 
     public Janela(EventWaitHandle f)
@@ -123,8 +147,8 @@ class Janela : Form
         catch (Exception) { }   // sem permissão na pasta: a escolha vale só até fechar
     }
 
-    void TrocarIcone() { var velho = bandeja.Icon; bandeja.Icon = Icone(gato.Veste.Gato); if (velho != null) velho.Dispose(); }
-    static Icon Icone(string qual)
+    void TrocarIcone() { var velho = bandeja.Icon; bandeja.Icon = Icone(gato.Veste.Gato, nova != null); if (velho != null) velho.Dispose(); }
+    static Icon Icone(string qual, bool ponto)
     {
         using (var b = new Bitmap(32, 32, PixelFormat.Format32bppArgb))
         {
@@ -132,6 +156,7 @@ class Janela : Form
             {
                 // Só a cabeça: o corpo inteiro fica pequeno demais perto do relógio.
                 Desenho.Gato(g, new Cerebro(0, 0) { Giro = Math.PI / 2, Veste = new Veste { Gato = qual } }, 16, 48, 0.62f);
+                if (ponto) { g.SmoothingMode = SmoothingMode.AntiAlias; g.FillEllipse(Brushes.White, 19, 19, 13, 13); using (var azul = new SolidBrush(Color.FromArgb(47, 128, 230))) g.FillEllipse(azul, 21, 21, 9, 9); }
             }
             IntPtr h = b.GetHicon();
             try { return (Icon)Icon.FromHandle(h).Clone(); } finally { Win.DestroyIcon(h); }
@@ -162,6 +187,26 @@ class Janela : Form
             }
         });
         t.IsBackground = true; t.Start();
+        var v = new Thread(delegate()
+        {
+            Thread.Sleep(20000);
+            while (!acabou)
+            {
+                string n = Versao.Procurar(Versao.Atual);
+                if (n != null) try { Invoke((Action)delegate { Avisar(n); }); } catch (InvalidOperationException) { return; }
+                Thread.Sleep(24 * 3600 * 1000);
+            }
+        });
+        v.IsBackground = true; v.Start();
+    }
+    // Discreto: um balãozinho por 7 segundos, um ponto azul no ícone e uma linha no alto do menu, que abre a página de baixar.
+    void Avisar(string n)
+    {
+        var menu = bandeja.ContextMenuStrip; if (nova != null) menu.Items.RemoveAt(0);
+        nova = n; gato.Avisar = 7; TrocarIcone();
+        var item = new ToolStripMenuItem("Baixar a versão " + n); item.Font = new Font(item.Font, FontStyle.Bold);
+        item.Click += delegate { try { System.Diagnostics.Process.Start(Versao.Pagina); } catch (Exception) { } };
+        menu.Items.Insert(0, item);
     }
     protected override void OnFormClosed(FormClosedEventArgs e) { acabou = true; bandeja.Visible = false; bandeja.Dispose(); Papel(0); base.OnFormClosed(e); }
 

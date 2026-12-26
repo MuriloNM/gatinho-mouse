@@ -73,6 +73,7 @@ public class Cerebro
     double origem, caixaMx, caixaMy, vontade;
     double vx, vy; bool freia;         // a velocidade tem direção: para inverter, ele freia, vira e arranca
     double giroV, fioX = double.NaN, fioY;   // a velocidade do giro; o ponto que ele segue
+    public double Avisar, Aviso;       // o balãozinho de versão nova: quantos segundos faltam e o quanto ele aparece
     int sentido;                       // para que lado ele está dando a meia-volta; 0 é nenhuma
     double parado, fase, pisca = 3, envesga = 3, lado = 1;
     readonly double[] pesos = { 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, alvo = new double[10];      // sentado, de pé, andando, correndo, deitado, esticado, agachado, voando, em pé nas duas patas, na caixinha
@@ -283,6 +284,8 @@ public class Cerebro
         double rel = Volta(rumoC - Giro) * (1 - dorme) * (mov ? .45 : 1);
         CabecaGiro += (Lim(rel, -1.25, 1.25) - CabecaGiro) * kc; CabecaSobe += (sobe * (1 - dorme) - CabecaSobe) * kc;
 
+        // O balãozinho só aparece com ele sentado. O tempo só conta enquanto o balãozinho está à vista.
+        bool fala = Avisar > 0 && Acao == Acao.Sentado; if (fala) Avisar -= dt; Aviso += ((fala ? 1 : 0) - Aviso) * Perto(dt, 9);
         double boceja = Acao == Acao.Bocejo ? Suave(T / .45) * Suave((1.6 - T) / .4) : 0;
         Boca += (boceja - Boca) * Perto(dt, 16);
         if (cava) { double n = T / .17; Pata = T > .25 ? Math.Sin(Math.PI * (n % 1)) : 0; Mao = (int)n % 2; Alto = .22; }
@@ -534,7 +537,7 @@ public static class Desenho
             if (costas && ln) { var o = H(0, 0, 1); Oval(g, pelo.Cor, o.X, o.Y, 17.7, 17.7); }   // tira o risco do pescoço de cima da cabeça
             if (costas) pintaRabo();
             veste(3); if (saia != "") foreach (var z in patas) if (z.Fundo >= 0 && z.Frente) pintaPata(z, pelo.Cor, saia == "vestido" ? pecas[0] : null);
-            veste(0); if (!costas) pintaCabeca(); veste(1); Soltos(g, c, H(0, 0, 0));
+            veste(0); if (!costas) pintaCabeca(); veste(1); Soltos(g, c, H(0, 0, 0)); Balao(g, c, H(0, 0, 0));
             foreach (var z in patas) z.Pata.Dispose(); foreach (var z in pecas) if (z != R) z.Dispose();
             g.Restore(guarda); Areia(g, c, x, y, e, pelo.Traco, true);
         }
@@ -593,6 +596,18 @@ public static class Desenho
             for (int k = 0; k < 10; k++) { double b = k * Math.PI / 5 - Math.PI / 2, z = k % 2 == 1 ? 2.1 : 4.8; q[k] = new PointF((float)(x + Math.Cos(b) * z), (float)(y + Math.Sin(b) * z)); }
             using (var p = new GraphicsPath()) { p.AddPolygon(q); Solto(g, p, Color.FromArgb(255, 212, 77), c.Zonzo); }
         }
+    }
+    static void Balao(Graphics g, Cerebro c, PointF t)
+    {
+        if (c.Aviso < .03) return; int a = (int)(255 * Math.Min(1, c.Aviso)); float k = (float)(.7 + .3 * c.Aviso); var guarda = g.Save(); g.TranslateTransform(t.X, t.Y - 32); g.ScaleTransform(k, k);
+        using (var p = new GraphicsPath()) using (var letra = new GraphicsPath()) using (var f = new FontFamily("Segoe UI"))
+        {
+            p.AddArc(-32, -21, 17, 17, 90, 180); p.AddArc(15, -21, 17, 17, 270, 180); p.AddLine(4, -4, 0, 1); p.AddLine(0, 1, -4, -4); p.CloseFigure();
+            using (var l = new Pen(Color.FromArgb(a, TintaRisco.Color), 2.4f) { LineJoin = LineJoin.Round }) g.DrawPath(l, p); using (var b = new SolidBrush(Color.FromArgb(a, Color.White))) g.FillPath(b, p);
+            letra.AddString("versão nova", f, (int)FontStyle.Bold, 9.5f, PointF.Empty, StringFormat.GenericTypographic); var r = letra.GetBounds();
+            g.TranslateTransform(-r.X - r.Width / 2, -12.5f - r.Y - r.Height / 2); using (var b = new SolidBrush(Color.FromArgb(a, 31, 111, 196))) g.FillPath(b, letra);
+        }
+        g.Restore(guarda);
     }
     static void Solto(Graphics g, GraphicsPath p, Color cor, double alfa)
     {

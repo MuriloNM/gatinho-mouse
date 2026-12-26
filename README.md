@@ -25,6 +25,11 @@ Clique com o botão direito no gatinho perto do relógio do Windows. Ali você e
 Para abrir junto com o Windows, aperte `Win + R`, digite `shell:startup` e ponha ali um atalho do `gatinho.exe`.
 Para remover, feche o gatinho e apague a pasta.
 
+## Atualizar
+
+Quando sai versão nova, ele mostra um balãozinho, e o ícone ganha um ponto azul. Clique com o botão direito no ícone e escolha **Baixar a versão**.
+Depois, feche o gatinho e troque o `gatinho.exe` antigo pelo novo. As suas escolhas continuam. As versões 1.0 a 1.2 ainda não avisam.
+
 ## Brincar
 
 - **Clique** perto dele: ele dá um tapinha. Com vários cliques seguidos, ele fica em pé e dá vários.
@@ -36,7 +41,8 @@ Para remover, feche o gatinho e apague a pasta.
 
 ## O que ele lê
 
-Ele lê a posição e os botões do mouse e os nomes dos programas abertos, para saber onde aparecer. Ele não lê o teclado e não usa a internet.
+Ele lê a posição e os botões do mouse e os nomes dos programas abertos, para saber onde aparecer. Ele não lê o teclado.
+Ele usa a internet só para ver aqui se saiu versão nova: ao abrir e uma vez por dia. Ele não manda as suas escolhas e não baixa nada sozinho.
 Ele grava um arquivo só, `gatinho.txt`, com as suas escolhas.
 
 ## Compilar
