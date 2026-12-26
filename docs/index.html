@@ -50,7 +50,7 @@ dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr
 <div><dt>Ele atrapalha em algum programa?</dt><dd>Em "Onde aparece", escolha só alguns programas, ou todos menos alguns. Em jogo ou vídeo de tela cheia, ele se esconde.</dd></div>
 <div><dt>Abrir junto com o Windows</dt><dd>Aperte Windows + R, digite shell:startup e ponha ali um atalho do gatinho.exe.</dd></div>
 <div><dt>Versão nova</dt><dd>Ele mostra um balãozinho, e o ícone ganha um ponto azul. Baixe pelo menu e troque o gatinho.exe antigo pelo novo.</dd></div>
-<div><dt>O que ele lê</dt><dd>A posição e os botões do mouse, e os nomes dos programas abertos. Nunca o teclado. A internet é só para ver se há versão nova.</dd></div>
+<div><dt>O que ele lê</dt><dd>A posição, a seta e os botões do mouse, e os nomes dos programas abertos. Nunca o teclado. A internet é só para ver se há versão nova.</dd></div>
 <div><dt>Fechar</dt><dd>Botão direito no ícone e Fechar. Para trazer de volta, abra o gatinho.exe.</dd></div>
 <div><dt>Remover</dt><dd>Feche o gatinho e apague a pasta dele. Se você criou o atalho para abrir com o Windows, apague também.</dd></div></dl>
 <p style="margin-top:28px">O código fica aberto no <a href="https://github.com/MuriloNM/gatinho-mouse">GitHub</a>.</p></div></section>
@@ -72,7 +72,9 @@ const DE_PE   = [-19,25, 13,26, 14,20,  15,7,0,  15,-7,0,  -20,7,0,  -20,-7,0,  
       TOCAIA  = [-17,25, 14,14, 14,12,  27,8,0,  23,-8,0,  -13,10,0, -13,-10,0,   .35,.08,0,  -.15,0],
       BOTE    = [-19,25, 15,29, 15,17,  37,7,24, 37,-7,27, -37,7,9,  -37,-7,13,   .3,.05,0,   0,0],
       EM_PE   = [-6,28,   3,53,  7,18,  17,8,42, 17,-8,42,  -3,9,0,  -3,-9,0,  -.95,.12,.05,  .1,0],
-      FAZENDO = [-13,14,  2,28,   7,19,  12,8,0,  12,-8,0,   -1,13,0,  -1,-13,0,  1.25,.09,0,  0,0];
+      FAZENDO = [-13,14,  2,28,   7,19,  12,8,0,  12,-8,0,   -1,13,0,  -1,-13,0,  1.25,.09,0,  0,0],
+      EMPURRA = [-13,25, 16,32, 9,20, 42,6,23, 41,-6,18, -20,8,0, -20,-8,0, .75,.13,0, .12,0],
+      PUXA    = [-19,14, 7,25, 3,21, 42,5,20, 41,-5,16, 2,11,0, 2,-11,0, -.05,.13,0, -.2,0];
 
 function passo(o, f, corre) {
   // Cada pata: no chão ela vai para trás; no ar ela volta para a frente.
@@ -87,15 +89,37 @@ function passo(o, f, corre) {
   for (let i = 0; i < N; i++) o[i] = p[i];
 }
 
-const novo = (x, y) => ({ x, y, v: 0, giro: .5, acao: 'sentado', t: 0, parado: 0, fase: 0, tempo: 0, pesos: { sentado: 1, depe: 0, andando: 0, correndo: 0, deitado: 0, esticado: 0, tocaia: 0, bote: 0, empe: 0, fazendo: 0 },
+const novo = (x, y) => ({ x, y, v: 0, giro: .5, acao: 'sentado', t: 0, parado: 0, fase: 0, tempo: 0, pesos: { sentado: 1, depe: 0, andando: 0, correndo: 0, deitado: 0, esticado: 0, tocaia: 0, bote: 0, empe: 0, fazendo: 0, empurra: 0, puxa: 0 },
   amor: 0, afago: 0, amado: false, tonto: 0, giros: 0, rapidez: 0, espera: 4, atacou: false, pulo: 0,
   tapas: 0, mao: 1, empe: false, alto: 1, dur: .46, cliques: 0, clique: 9, laser: 0, cansa: 0,
   // A caixinha: a etapa (0 vai, 1 cava, 2 faz, 3 cobre, 4 volta, 5 some), o tamanho dela, o lugar, o lado, o que ele fez, quanto está coberto e quanto falta para a próxima.
   etapa: 0, caixa: 0, cx: 0, cy: 0, de0: 0, cs: 1, obra: '', feito: 0, coberto: 0, vontade: 0, vai: false, teimoso: false, boco: 0, esc: 1,
+  // O arrasto: se ele está levando algo, se está puxando, onde o botão desceu, o rumo e a rapidez da seta, e quanto falta para trocar de lado.
+  leva: false, puxa: false, ox: 0, oy: 0, sm: 1, mvx: 0, mvy: 0, troca: 0,
   avisar: 0, aviso: 0,     // o balãozinho de versão nova: quantos segundos faltam e o quanto ele aparece
   sentido: 0, w: 0, rl: 1,     // rl: o lado do rabo, de -1 a 1
   cg: .9, ci: 0, olho: 1, pupila: .4, boca: 0, pata: 0, pisca: 3, vesgo: 0, envesga: 3, vx: 0, vy: 0, freia: false, lado: 1, p: SENTADO.slice() });
-const tA = new Array(N).fill(0), tC = new Array(N).fill(0);
+const tA = new Array(N).fill(0), tC = new Array(N).fill(0), tE = new Array(N).fill(0), tP = new Array(N).fill(0);
+// Empurrar e puxar: o corpo fica na pose, e as patas de trás dão os passos de andar.
+function esforco(o, base, m) { for (let i = 0; i < N; i++) o[i] = base[i] + (i >= 12 && i < 18 || i === 1 || i === 3 ? (tA[i] - DE_PE[i]) * m : 0); }
+
+// O usuário segura o botão e arrasta algo: ele vai para trás da coisa e empurra. Se o rumo inverte, ele já está na frente dela, e puxa.
+// De tempos em tempos, ele dá a volta por conta própria. lado: para que lado dele está a seta.
+function arrasta(g, dt, mx, my, segura, e) {
+  if (g.amx === undefined) { g.ox = mx; g.oy = my; }
+  g.dmx = mx - (g.amx ?? mx); g.dmy = my - (g.amy ?? my); g.amx = mx; g.amy = my;
+  if (!segura) { g.leva = false; g.ox = mx; g.oy = my; g.mvx = g.mvy = 0; return; }
+  const k = 1 - Math.exp(-dt * 14), z = Math.max(dt, .001); g.mvx += (g.dmx / z - g.mvx) * k; g.mvy += (g.dmy / z - g.mvy) * k;
+  const espera = () => g.calmo ? 1e9 : 2.5 + Math.random() * 2;
+  if (!g.leva && Math.hypot(mx - g.ox, my - g.oy) > 16 * e && ['sentado', 'andando', 'patada', 'bocejo', 'tocaia'].includes(g.acao)) {
+    g.leva = true; g.sm = Math.abs(mx - g.ox) > 6 * e ? Math.sign(mx - g.ox) : g.lado; g.lado = g.sm; g.laser = g.cansa = 0; g.freia = g.vai = false; g.troca = espera();
+  }
+  if (!g.leva) return;
+  if (Math.abs(g.mvx) > 40 * e) { g.sm = Math.sign(g.mvx); if (g.acao === 'arrasto') g.troca -= dt; }
+  const cabe = l => !g.tela || mx - l * 46 * e > g.tela[0] + 40 * e && mx - l * 46 * e < g.tela[1] - 40 * e;
+  if (cabe(-g.lado) && (g.troca < 0 || !cabe(g.lado))) { g.lado = -g.lado; g.troca = espera(); if (g.acao === 'arrasto') { g.acao = 'andando'; g.t = 0; } }
+  g.puxa = g.lado !== g.sm;
+}
 
 // Começa uma série de tapas. O primeiro é com a pata do lado de quem olha; a altura varia.
 function bate(g, n, empe) {
@@ -125,18 +149,21 @@ function usaCaixa(g, dt, mx, my, e) {
 }
 
 // O comportamento. e é a escala. forca: mostra uma ação parada no lugar (para a amostra).
-function anda(g, dt, mx, my, clicou, e, forca) {
+function anda(g, dt, mx, my, clicou, e, forca, segura) {
   g.tempo += dt; g.t += dt; g.esc = e; g.vontade -= dt;
   // Ele segue um ponto preso à seta por uma cordinha: a tremida da mão não passa para o corpo. A cabeça segue a seta de verdade.
   if (g.fx === undefined) { g.fx = mx; g.fy = my; }
   { const x = mx - g.fx, y = my - g.fy, c = Math.hypot(x, y); if (c > 4 * e) { g.fx += x * (1 - 4 * e / c); g.fy += y * (1 - 4 * e / c); } }
+  if (!forca) arrasta(g, dt, mx, my, segura, e);
+  const leva = !forca && g.leva;
   const muda = a => { if (g.acao !== a) { g.acao = a; g.t = 0; } };
   // Se o mouse passa por cima dele, ele para primeiro. Com o mouse em cima, ele fica sentado e só a cabeça acompanha.
   const ia = g.acao === 'andando', sobre = !ia && Math.abs(mx - g.x) < 60 * e && my > g.y - 105 * e && my < g.y + 25 * e;
-  if (Math.abs(mx - g.x) > (sobre ? 40 : 14) * e) { const l = mx >= g.x ? 1 : -1; if (l !== g.lado) { g.lado = l; g.freia = ia && !(g.laser > 0); } }
-  const lado = g.lado, laser = !forca && g.laser > 0;
+  if (!leva && Math.abs(mx - g.x) > (sobre ? 40 : 14) * e) { const l = mx >= g.x ? 1 : -1; if (l !== g.lado) { g.lado = l; g.freia = ia && !(g.laser > 0); } }
+  const lado = g.lado, laser = !forca && (g.laser > 0 || leva);
   // No laser, o alvo é a própria seta, na ponta das patas. Fora dele, ele para ao lado do mouse.
-  const dx = g.fx - lado * (laser ? 34 : 50) * e - g.x, dy = g.fy + (laser ? 8 : 38) * e - g.y, d = Math.hypot(dx, dy);
+  // Levando algo, as patas ficam na seta.
+  const dx = leva ? mx - lado * 46 * e - g.x : g.fx - lado * (laser ? 34 : 50) * e - g.x, dy = leva ? my + 20 * e - g.y : g.fy + (laser ? 8 : 38) * e - g.y, d = Math.hypot(dx, dy);
   if (d > 44 * e && g.cansa <= 0 || !ia) g.freia = false;
   let alvoV = 0;
   if (forca === 'ataque') { if (g.acao === 'tocaia' ? g.t > 1.3 : g.acao === 'bote' ? g.t > 1 : true) muda(g.acao === 'tocaia' ? 'bote' : 'tocaia'); }
@@ -144,6 +171,7 @@ function anda(g, dt, mx, my, clicou, e, forca) {
     if (g.acao !== 'caixa' || g.etapa > 2) { g.obra = g.obra === 'coco' ? 'xixi' : 'coco'; g.acao = 'caixa'; g.etapa = 1; g.t = g.feito = g.coberto = 0; }
     g.mx0 = mx; g.my0 = my; g.x = g.cx = 0; g.cs = Math.cos(g.giro) < 0 ? -1 : 1; usaCaixa(g, dt, mx, my, e);
   }
+  else if (forca === 'empurrando' || forca === 'puxando') { g.caixa = 0; muda('arrasto'); g.puxa = forca === 'puxando'; alvoV = 80 * e; }
   else if (forca) { g.caixa = 0; muda(forca === 'carinho' ? 'sentado' : forca === 'tapas' ? 'patada' : forca); g.empe = forca === 'tapas'; g.dur = g.empe ? .19 : .46;
     if (g.empe && g.t > .19) { g.t = 0; g.mao = 1 - g.mao; } alvoV = forca === 'andando' ? 90 * e : forca === 'correndo' ? 500 * e : 0; if (forca === 'patada' && g.t > 1.3) { g.t = 0; g.alto = g.alto === 1 ? .35 : 1; } }
   else {
@@ -154,14 +182,14 @@ function anda(g, dt, mx, my, clicou, e, forca) {
       const an = Math.atan2(my - g.sy, mx - g.sx), di = volta(an - (g.rumo ?? an)); g.giros = Math.abs(di) < 2.2 ? g.giros + di : g.giros * .5; g.rumo = an; g.sx = mx; g.sy = my;
     }
     g.giros *= Math.hypot(mx - g.x, my - g.y) < 320 * e ? Math.exp(-dt * .35) : 0;
-    if (Math.abs(g.giros) > 14.5 && !['tonto', 'deitado', 'esticado', 'bote', 'caixa'].includes(g.acao)) { muda('tonto'); g.giros = g.laser = g.cansa = 0; }
+    if (Math.abs(g.giros) > 14.5 && !leva && !['tonto', 'deitado', 'esticado', 'bote', 'caixa'].includes(g.acao)) { muda('tonto'); g.giros = g.laser = g.cansa = 0; }
     const afaga = (g.acao === 'sentado' || g.acao === 'bocejo' || g.acao === 'deitado') && Math.abs(mx - g.x) < 34 * e && my > g.y - 95 * e && my < g.y + 4 * e && g.rapidez > 15 && g.rapidez < 450;
     g.afago = lim(g.afago + (afaga ? dt : -dt * .9), 0, 1.6); g.amado = g.afago > (g.amado ? .15 : .8);
     if (g.amado) { g.parado = 0; if (g.acao === 'bocejo') muda('sentado'); }
-    const ocupado = g.acao === 'tonto' || g.acao === 'tocaia' || g.acao === 'bote' || g.acao === 'caixa', longeM = Math.hypot(mx - g.x, my - g.y) > 420 * e;
+    const ocupado = g.acao === 'tonto' || g.acao === 'tocaia' || g.acao === 'bote' || g.acao === 'caixa' || leva, longeM = Math.hypot(mx - g.x, my - g.y) > 420 * e;
     const movendo = g.acao === 'andando';
     // O laser acaba sozinho. Aí ele freia, senta e descansa um pouco antes de voltar a seguir.
-    if (laser && (g.laser -= dt) <= 0) { g.laser = 0; g.cansa = 2; g.freia = movendo; }
+    if (laser && !leva && (g.laser -= dt) <= 0) { g.laser = 0; g.cansa = 2; g.freia = movendo; }
     if (g.acao === 'sentado') g.cansa = Math.max(0, g.cansa - dt);
     const caca = laser && g.laser > 0, longe = g.cansa <= 0 && (caca ? d > (movendo ? 12 : 26) * e : !sobre && d > (movendo && !g.freia ? 2 : 44) * e) || movendo && g.v > (caca ? 260 : 60) * e;
     // Cada clique é um tapinha. Do terceiro clique seguido em diante, ele fica em pé e bate com as duas patas.
@@ -172,7 +200,9 @@ function anda(g, dt, mx, my, clicou, e, forca) {
       else if (g.acao === 'patada') { g.tapas = Math.min(8, g.tapas + 1); g.empe = g.empe || g.cliques > 2; }
       else { const varios = g.cliques > 2 || !g.calmo && Math.random() < .25; bate(g, varios ? g.cliques > 2 ? 2 : 5 : 1, varios); }
     }
-    if (g.acao === 'tonto') { if (g.t > 2.6) { muda('sentado'); g.parado = 0; } }
+    if (leva) { g.parado = 0; g.atacou = false; if (g.acao === 'arrasto' ? d > 70 * e : d > 14 * e) muda('andando'); else muda('arrasto'); }
+    else if (g.acao === 'arrasto') { muda('sentado'); g.parado = 0; }
+    else if (g.acao === 'tonto') { if (g.t > 2.6) { muda('sentado'); g.parado = 0; } }
     else if (g.acao === 'tocaia') {
       // Ele recua um pouco, rebola e pula em cima do mouse. Se o mouse foge para longe, ele desiste e corre atrás.
       if (longeM) muda('andando');
@@ -203,6 +233,7 @@ function anda(g, dt, mx, my, clicou, e, forca) {
   // Para que lado o corpo aponta. Parado, ele fica de três quartos, virado para o lado do mouse.
   let alvoG = g.giro; const andando = !forca && g.acao === 'andando';
   if (forca) alvoG = g.giro; else if (caixa) { const s = g.etapa < 3 ? g.cs : -g.cs; alvoG = passeia ? s > 0 ? .15 : PI - .15 : s > 0 ? .5 : PI - .5; } else if (g.acao === 'andando') { if (d > 8 * e && !g.freia) alvoG = Math.atan2(dy, dx); } else if (g.acao === 'tocaia' || g.acao === 'bote') { alvoG = (g.lado > 0 ? .3 : PI - .3) + (g.acao === 'tocaia' && g.t > .5 ? .5 * Math.sin(g.t * 22) : 0); }
+  else if (g.acao === 'arrasto') alvoG = lado > 0 ? .22 : PI - .22;
   else if (g.acao === 'tonto') alvoG = PI / 2 + .5 * Math.sin(g.t * 5); else alvoG = lado > 0 ? .95 : PI - .95;
   let vira = volta(alvoG - g.giro);
   // Meia-volta: pela frente, mostrando o rosto. O lado escolhido vale até o fim: escolher de novo a cada quadro fazia ele tremer com o mouse logo acima.
@@ -217,9 +248,13 @@ function anda(g, dt, mx, my, clicou, e, forca) {
   else if (g.acao === 'andando') {
     // Ele anda para onde o corpo aponta: a troca de direção vira uma curva, mais devagar no meio dela. Bem perto do alvo, vai direto até ele.
     const reto = Math.atan2(dy, dx), falta = volta(reto - g.giro), rumo = g.freia ? g.giro : reto - falta * suave((d - 8 * e) / (40 * e)), quer = alvoV * Math.max(.3, Math.cos(falta * suave((d - 8 * e) / (40 * e))));
-    const ex = quer * Math.cos(rumo) - g.vx, ey = quer * Math.sin(rumo) - g.vy, dif = Math.hypot(ex, ey), f = (quer > g.v ? laser ? 4200 : 1700 : laser ? 9000 : 5000) * e * dt, parte = dif > f ? f / dif : 1;
+    const ex = quer * Math.cos(rumo) + (leva ? g.mvx : 0) - g.vx, ey = quer * Math.sin(rumo) + (leva ? g.mvy : 0) - g.vy, dif = Math.hypot(ex, ey), f = (quer > g.v ? laser ? 4200 : 1700 : laser ? 9000 : 5000) * e * dt, parte = dif > f ? f / dif : 1;
     g.vx += ex * parte; g.vy += ey * parte; g.v = Math.hypot(g.vx, g.vy);
     if (d > 0 && g.v < 150 * e && g.v * dt >= d) { g.x += dx; g.y += dy; } else { g.x += g.vx * dt; g.y += g.vy * dt; }
+  } else if (g.acao === 'arrasto') {
+    // Agarrado: ele anda junto com a seta, e a diferença que falta some aos poucos.
+    const k = 1 - Math.exp(-dt * 12), kv = 1 - Math.exp(-dt * 15), mxx = g.dmx + (dx - g.dmx) * k, myy = g.dmy + (dy - g.dmy) * k, z = Math.max(dt, .001);
+    g.x += mxx; g.y += myy; g.vx += (mxx / z - g.vx) * kv; g.vy += (myy / z - g.vy) * kv; g.v = Math.hypot(g.vx, g.vy);
   } else if (g.acao === 'tonto') { const f = Math.exp(-dt * 6); g.vx *= f; g.vy *= f; g.v = Math.hypot(g.vx, g.vy); g.x += g.vx * dt; g.y += g.vy * dt; }   // tonto, ele escorrega até parar
   else g.v = g.vx = g.vy = 0;
   g.pulo = g.acao === 'bote' ? Math.sin(PI * lim(g.t / .38, 0, 1)) * 34 : 0;
@@ -229,14 +264,17 @@ function anda(g, dt, mx, my, clicou, e, forca) {
   if (g.acao !== 'patada') g.empe = false;
   // O peso de cada pose anda até o alvo. Correr e andar se misturam conforme a velocidade.
   const vr = g.v / e, r = suave((vr - 170) / 200), m = suave(vr / 45), mov = g.acao === 'andando' || g.acao === 'correndo' || passeia;
-  const alvo = { depe: mov ? 1 - m : cava ? 1 : 0, andando: mov ? m * (1 - r) : 0, correndo: mov ? m * r : 0, deitado: g.acao === 'deitado' ? 1 : 0, esticado: g.acao === 'esticado' && g.t < .62 || g.acao === 'bote' && g.t >= .38 ? 1 : 0, tocaia: g.acao === 'tocaia' ? 1 : 0, bote: g.acao === 'bote' && g.t < .38 ? 1 : 0, empe: g.empe ? 1 : 0, fazendo: faz ? 1 : 0, sentado: 0 };
+  // As patas só vão para a coisa quando ele já virou para ela.
+  const pega = g.acao === 'arrasto' && Math.abs(volta(alvoG - g.giro)) < .7, solta = g.acao === 'arrasto' && !pega;
+  const alvo = { depe: mov ? 1 - m : cava || solta ? 1 : 0, andando: mov ? m * (1 - r) : 0, correndo: mov ? m * r : 0, deitado: g.acao === 'deitado' ? 1 : 0, esticado: g.acao === 'esticado' && g.t < .62 || g.acao === 'bote' && g.t >= .38 ? 1 : 0, tocaia: g.acao === 'tocaia' ? 1 : 0, bote: g.acao === 'bote' && g.t < .38 ? 1 : 0, empe: g.empe ? 1 : 0, fazendo: faz ? 1 : 0, empurra: pega && !g.puxa ? 1 : 0, puxa: pega && g.puxa ? 1 : 0, sentado: 0 };
   alvo.sentado = caixa && !mov && !cava && !faz || g.acao === 'sentado' || g.acao === 'tonto' || g.acao === 'patada' && !g.empe || g.acao === 'bocejo' || g.acao === 'esticado' && g.t >= .62 ? 1 : 0;
   let soma = 0; const k = 1 - Math.exp(-dt * (g.acao === 'deitado' ? 5 : g.acao === 'bote' ? 20 : 12));
   for (const n in alvo) { g.pesos[n] += (alvo[n] - g.pesos[n]) * k; soma += g.pesos[n]; }
   // O passo acompanha o chão que ele anda: a pata não escorrega.
-  g.fase = (g.fase + dt * Math.min(3.4, vr / (34 + 56 * r))) % 1;
-  passo(tA, g.fase, false); passo(tC, g.fase, true);
-  for (let i = 0; i < N; i++) g.p[i] = (SENTADO[i] * g.pesos.sentado + DE_PE[i] * g.pesos.depe + tA[i] * g.pesos.andando + tC[i] * g.pesos.correndo + DEITADO[i] * g.pesos.deitado + ESTICADO[i] * g.pesos.esticado + TOCAIA[i] * g.pesos.tocaia + BOTE[i] * g.pesos.bote + EM_PE[i] * g.pesos.empe + FAZENDO[i] * g.pesos.fazendo) / soma;
+  // Puxando, ele anda de ré.
+  g.fase = (g.fase + (pega && g.puxa ? -1 : 1) * dt * Math.min(3.4, vr / (34 + 56 * r)) + 1) % 1;
+  passo(tA, g.fase, false); passo(tC, g.fase, true); esforco(tE, EMPURRA, m); esforco(tP, PUXA, m);
+  for (let i = 0; i < N; i++) g.p[i] = (SENTADO[i] * g.pesos.sentado + DE_PE[i] * g.pesos.depe + tA[i] * g.pesos.andando + tC[i] * g.pesos.correndo + DEITADO[i] * g.pesos.deitado + ESTICADO[i] * g.pesos.esticado + TOCAIA[i] * g.pesos.tocaia + BOTE[i] * g.pesos.bote + EM_PE[i] * g.pesos.empe + FAZENDO[i] * g.pesos.fazendo + tE[i] * g.pesos.empurra + tP[i] * g.pesos.puxa) / soma;
   if (faz && g.t > .5 && g.t < 2.6) { const f = .45 * Math.sin(g.t * 42); g.p[1] += f; }     // a força: só o quadril treme, o rosto fica parado
 
   // A cabeça segue o mouse, mesmo numa mexida pequena.
@@ -269,7 +307,7 @@ function anda(g, dt, mx, my, clicou, e, forca) {
   g.envesga -= dt; if (g.envesga < -1.5) g.envesga = 5 + Math.random() * 6;
   g.vesgo += ((g.envesga < 0 ? 1 : 0) - g.vesgo) * (1 - Math.exp(-dt * 9));
   const fechado = g.acao === 'deitado' || g.acao === 'esticado' && g.t < .6 || boceja > .5 || g.amor > .5 || g.pisca < 0 && g.tonto < .5 && !faz;
-  g.olho += ((fechado ? 0 : 1) - g.olho) * (1 - Math.exp(-dt * 22));
+  g.olho += ((fechado ? 0 : pega && g.puxa ? .72 : 1) - g.olho) * (1 - Math.exp(-dt * 22));
   const pup = faz ? .3 : g.acao === 'patada' || g.acao === 'tocaia' || g.acao === 'bote' || laser || r > .5 && mov ? 1 : mov ? .6 : d < 60 * e && g.parado < .8 ? .55 : .22;
   g.pupila += (pup - g.pupila) * (1 - Math.exp(-dt * 7));
 }
@@ -560,9 +598,9 @@ fila('Cor',Object.keys(G.CORES).map(k=>[k,k,G.CORES[k][0]]),'azul',k=>p.cor=k);
 const ic=G.novo(0,0);ic.giro=Math.PI/2;ic.gato='laranja';tela($('icone'),(c,dt)=>{const[g]=mede(c);G.anda(ic,dt,0,0,false,1,'sentado');G.desenha(g,ic,18,53,.68)});
 // As brincadeiras. seta: onde a seta fica, no tempo t.
 const seta=(g,x,y,ap)=>{g.save();g.translate(x,y);g.scale(ap?1.15:1.4,ap?1.15:1.4);g.beginPath();for(const q of[[0,0],[0,16],[4,12.4],[6.8,18.6],[9.6,17.4],[6.9,11.4],[12,11.2]])g.lineTo(...q);g.closePath();g.lineJoin='round';g.strokeStyle='#fff';g.lineWidth=3.4;g.stroke();g.fillStyle='#221a2b';g.fill();g.restore()};
-const J=[['patada','laranja','Um tapinha','Clique perto dele.',t=>[62,-62,t%1.3<.25]],['tapas','cinza','Vários tapas','Clique várias vezes seguidas. Ele fica em pé.',t=>[58,-74,t%.2<.1]],['carinho','siames','Carinho','Passe o mouse bem devagar em cima dele.',t=>[22*Math.sin(t*2.4),-62]],['tonto','branco','Tontura','Gire o mouse depressa em volta dele.',t=>[72*Math.cos(t*8),-48+42*Math.sin(t*8)]],['ataque','preto','Ataque','Pare o mouse por uns segundos. Às vezes ele pula em cima.',t=>[74,-30]],['correndo','laranja','Laser','Às vezes ele acha que a seta é um laser e sai correndo.',t=>[58+6*Math.sin(t*9),-14+7*Math.sin(t*13)]],['deitado','branco','Soneca','Deixe o mouse quieto. Ele boceja e dorme.'],['caixa','preto','Caixinha de areia','Depois de dormir um tempo, ele acorda apertado.']];
+const J=[['tapas','cinza','Tapinhas','Clique perto dele. Com vários cliques seguidos, ele fica em pé.',t=>t%6>3?[62,-62,t%1.3<.25]:[58,-74,t%.2<.1]],['empurrando','branco','Empurrar e puxar','Arraste um arquivo ou uma janela. Ele empurra e, às vezes, puxa.',t=>[46,-20,true]],['carinho','siames','Carinho','Passe o mouse bem devagar em cima dele.',t=>[22*Math.sin(t*2.4),-62]],['tonto','branco','Tontura','Gire o mouse depressa em volta dele.',t=>[72*Math.cos(t*8),-48+42*Math.sin(t*8)]],['ataque','preto','Ataque','Pare o mouse por uns segundos. Às vezes ele pula em cima.',t=>[74,-30]],['correndo','laranja','Laser','Às vezes ele acha que a seta é um laser e sai correndo.',t=>[58+6*Math.sin(t*9),-14+7*Math.sin(t*13)]],['deitado','branco','Soneca','Deixe o mouse quieto. Ele boceja e dorme.'],['caixa','preto','Caixinha de areia','Depois de dormir um tempo, ele acorda apertado.']];
 for(const[f,k,n,txt,onde]of J){const a=document.createElement('article'),c=document.createElement('canvas'),h=document.createElement('h3'),d=document.createElement('p');c.setAttribute('role','img');c.setAttribute('aria-label',n);h.textContent=n;d.textContent=txt;a.append(c,h,d);$('jogos').append(a);const g=G.novo(0,0);g.gato=k;g.giro=f==='correndo'?.15:f==='carinho'?1.2:.6;let t=0;
- tela(c,(c,dt)=>{t+=dt;const[q,w,h]=mede(c),e=Math.min(1.35,w/190);G.anda(g,dt,0,0,false,1,f);const x=w/2-({tapas:4,correndo:2}[f]??(onde&&f!=='carinho'&&f!=='tonto'?16:0))*e,y=h*.8;G.desenha(q,g,x,y,e);if(onde){const s=onde(t);seta(q,x+s[0]*e,y+s[1]*e,s[2])}})}
+ tela(c,(c,dt)=>{t+=dt;const[q,w,h]=mede(c),e=Math.min(1.35,w/190);G.anda(g,dt,0,0,false,1,t%6>3&&{empurrando:'puxando',tapas:'patada'}[f]||f);const x=w/2-({tapas:4,correndo:2,empurrando:8}[f]??(onde&&f!=='carinho'&&f!=='tonto'?16:0))*e,y=h*.8;G.desenha(q,g,x,y,e);if(onde){const s=onde(t);seta(q,x+s[0]*e,y+s[1]*e,s[2])}})}
 $('copiar').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText($('pedido').textContent);b.textContent='Copiado'}catch{getSelection().selectAllChildren($('pedido'));b.textContent='Selecionado: aperte Ctrl + C'}setTimeout(()=>b.textContent='Copiar o pedido',2500)};
 let ult=0;const pinta=forca=>{for(const t of telas)if(t.vis||forca)t.faz(t.c,forca?.001:t.dt)};
 const roda=z=>{const dt=Math.min(.05,(z-ult)/1000||.016);if(z-ult>14){ult=z;for(const t of telas)t.dt=dt;pinta()}requestAnimationFrame(roda)};

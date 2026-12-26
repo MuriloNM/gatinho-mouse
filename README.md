@@ -44,6 +44,7 @@ Depois, feche o gatinho e troque o `gatinho.exe` antigo pelo novo. As suas escol
 ## Brincar
 
 - **Clique** perto dele: ele dá um tapinha. Com vários cliques seguidos, ele fica em pé e dá vários.
+- **Arraste um arquivo ou uma janela**: ele empurra e, às vezes, puxa.
 - **Mexa o mouse**: às vezes ele persegue a seta como se fosse um laser.
 - **Deixe ele dormir**: depois de um tempo, ele acorda e vai à caixinha de areia.
 - **Pare o mouse** por uns segundos: às vezes ele prepara um ataque e pula em cima.
@@ -52,7 +53,7 @@ Depois, feche o gatinho e troque o `gatinho.exe` antigo pelo novo. As suas escol
 
 ## O que ele lê
 
-Ele lê a posição e os botões do mouse e os nomes dos programas abertos, para saber onde aparecer. Ele não lê o teclado.
+Ele lê a posição, a seta e os botões do mouse e os nomes dos programas abertos, para saber onde aparecer. Ele não lê o teclado.
 Ele usa a internet só para ver aqui se saiu versão nova: ao abrir e uma vez por dia. Ele não manda as suas escolhas e não baixa nada sozinho.
 Ele grava um arquivo só, `gatinho.txt`, com as suas escolhas.
 

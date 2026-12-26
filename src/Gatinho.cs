@@ -1,5 +1,5 @@
 // O gatinho que segue o mouse: uma janela transparente por cima da tela, que deixa todo clique passar.
-// Só lê a posição do mouse e se um botão está apertado. Não lê teclado. Usa a rede só para ver se há versão nova, ao abrir e uma vez por dia (classe Versao).
+// Só lê a posição do mouse, o formato da seta e se um botão está apertado. Não lê teclado. Usa a rede só para ver se há versão nova, ao abrir e uma vez por dia (classe Versao).
 // Na primeira vez, abre a página de boas-vindas no navegador.
 // Grava um arquivo só, o gatinho.txt, ao lado do programa: onde aparece, em quais programas, qual gatinho, o tamanho e o que ele veste.
 using System;
@@ -13,7 +13,7 @@ using System.Windows.Forms;
 // A versão nova: pergunta à página do GitHub qual é a última. Não manda nenhum dado do usuário e não baixa nada sozinho.
 public static class Versao
 {
-    public const string Atual = "1.4", Pagina = "https://github.com/MuriloNM/gatinho-mouse/releases/latest", BoasVindas = "https://murilonm.github.io/gatinho-mouse/?instalado";
+    public const string Atual = "1.5", Pagina = "https://github.com/MuriloNM/gatinho-mouse/releases/latest", BoasVindas = "https://murilonm.github.io/gatinho-mouse/?instalado";
     public static void Abrir(string pagina) { try { System.Diagnostics.Process.Start(pagina); } catch (Exception) { } }     // no navegador do usuário
     // Compara dois números de versão. Texto estranho não é versão nova.
     public static string MaisNova(string endereco, string atual)
@@ -42,6 +42,11 @@ static class Win
     [StructLayout(LayoutKind.Sequential, Pack = 1)] public struct BLEND { public byte Op, Flags, Alfa, Formato; }
     [DllImport("user32.dll")] public static extern IntPtr SetProcessDpiAwarenessContext(IntPtr v);
     [DllImport("user32.dll")] public static extern bool GetCursorPos(out PT p);
+    [StructLayout(LayoutKind.Sequential)] public struct SETA { public int Tam, Estado; public IntPtr Qual; public PT Onde; }
+    [DllImport("user32.dll")] static extern bool GetCursorInfo(ref SETA s);
+    [DllImport("user32.dll")] static extern IntPtr LoadCursor(IntPtr h, IntPtr n);
+    // A seta vira um "I" em cima de texto: aí o usuário seleciona texto, e não arrasta nada.
+    public static bool EmTexto() { var s = new SETA(); s.Tam = Marshal.SizeOf(s); return GetCursorInfo(ref s) && s.Qual != IntPtr.Zero && s.Qual == LoadCursor(IntPtr.Zero, new IntPtr(32513)); }
     [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int k);
     [DllImport("user32.dll")] public static extern IntPtr MonitorFromPoint(PT p, uint f);
     [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(PT p);
@@ -75,7 +80,7 @@ class Janela : Form
     string onde = "tudo";               // so: só nos programas da lista; menos: em todos, menos os da lista; tudo: em todo lugar
     readonly System.Collections.Generic.List<string> lugares = new System.Collections.Generic.List<string> { "claude" };
     IntPtr dentro;                     // no modo "so", a janela em que ele está
-    bool apertado, escondido, pausado;
+    bool apertado, texto, escondido, pausado;
     bool recebido;                     // a página de boas-vindas já abriu uma vez
     string nova;                       // a versão nova, se há uma
     volatile int ritmo = 1; volatile bool acabou;
@@ -285,7 +290,7 @@ class Janela : Form
         uint px, py;
         if (Win.GetDpiForMonitor(Win.MonitorFromPoint(m, 2), 0, out px, out py) != 0) px = 96;
         double e = tamanho * px / 96.0;
-        bool botao = ((Win.GetAsyncKeyState(1) | Win.GetAsyncKeyState(2)) & 0x8000) != 0, clicou = botao && !apertado; apertado = botao;
+        bool botao = ((Win.GetAsyncKeyState(1) | Win.GetAsyncKeyState(2)) & 0x8000) != 0, clicou = botao && !apertado; apertado = botao; if (clicou) texto = Win.EmTexto();
 
         if (agora - checagem > 0.5)
         {
@@ -300,8 +305,8 @@ class Janela : Form
             if (!cheia) Win.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13);
         }
         if (dentro != IntPtr.Zero) MarcarArea();
-        gato.Passo(dt, m.X, m.Y, clicou, e);
-        ritmo = escondido ? 200 : gato.Acao == Acao.Andando || gato.Acao == Acao.Correndo || gato.Acao == Acao.Bote || gato.Acao == Acao.Caixa && gato.Vel > 0 ? 1 : gato.Acao == Acao.Dormindo ? 40 : 15;
+        gato.Passo(dt, m.X, m.Y, clicou, e, botao && !texto);
+        ritmo = escondido ? 200 : gato.Acao == Acao.Andando || gato.Acao == Acao.Correndo || gato.Acao == Acao.Bote || gato.Acao == Acao.Arrasto || gato.Acao == Acao.Caixa && gato.Vel > 0 ? 1 : gato.Acao == Acao.Dormindo ? 40 : 15;
         if (!escondido && !acabou) Pintar((float)e);
     }
 

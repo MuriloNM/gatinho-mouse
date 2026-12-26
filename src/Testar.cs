@@ -129,6 +129,30 @@ static class Testar
         c = new Cerebro(500, 500) { Calmo = true, Laser = 3 }; brinca(c, 3, t => new PointF((float)(500 + 330 * Math.Sin(t * 2.6)), 450)); brinca(c, .8, t => new PointF(1300, 450)); double px0 = c.X;
         brinca(c, .8, t => new PointF(1300, 450)); bool descansa = c.X == px0 && c.Acao == Acao.Sentado; brinca(c, 4, t => new PointF(1300, 450));
         Conferir("depois do laser, para, descansa e volta a seguir", descansa && Math.Abs(c.X - 1250) < 45);
+        // Arrasto: o botão fica apertado, e a seta anda. Ele empurra por trás; se o rumo inverte, puxa; e dá a volta sozinho.
+        Func<Cerebro, double, Func<double, PointF>, string> arrasta = (k, seg, rato) =>
+        {
+            string o = ""; double[] a = null; double longe = 0; int solto = 0;
+            for (double t = 0; t < seg; t += 1 / 60.0)
+            {
+                var m = rato(t); k.Passo(1 / 60.0, m.X, m.Y, t == 0, 1, true); string q = k.Acao != Acao.Arrasto ? "" : k.Puxando ? "P" : "E"; if (q != "" && !o.EndsWith(q)) o += q;
+                if (k.Acao == Acao.Arrasto && k.T > .5) longe = Math.Max(longe, Math.Abs(Math.Abs(m.X - k.X) - 46) + Math.Abs(k.Y - m.Y - 20)); if (k.Acao != Acao.Arrasto) solto++;
+                if (a != null) for (int j = 0; j < a.Length; j++) pula = Math.Max(pula, Math.Abs(a[j] - k.P[j])); a = (double[])k.P.Clone();
+                if (n++ % 5 == 0) { k.Veste = Roupas[n / 5 % Roupas.Length]; using (var b = Foto(k, 0.85f)) corta |= Cortado(b); }
+            }
+            return o + (longe < 6 ? "" : " longe " + (int)longe) + (solto < 90 ? "" : " solto " + solto);
+        };
+        foreach (double vel in new[] { 80.0, 300, 900 }) foreach (int z in new[] { -1, 1 })
+        {
+            c = new Cerebro(500, 500) { Calmo = true }; string o = arrasta(c, 3, t => new PointF((float)(550 + z * vel * t), 462)); Conferir("arrastando a " + z * vel + ", ele empurra: " + o, o == "E" && c.Esquerda == z < 0);
+            o = arrasta(c, 3, t => new PointF((float)(550 + z * vel * (t < 1 ? 3 + t : 5 - t)), 462)); Conferir("  o rumo inverte, e ele puxa sem trocar de lugar: " + o, o == "EP" && c.Esquerda == z < 0);
+            Rodar(c, 2, 550 + z * vel * 2, 462, false); Conferir("  soltou, ele senta", c.Acao == Acao.Sentado && !c.Leva);
+        }
+        c = new Cerebro(500, 500); string dv = arrasta(c, 14, t => new PointF((float)(550 + 150 * t), 462)); Conferir("num arrasto comprido, ele dá a volta sozinho: " + dv, dv.StartsWith("EPE"));
+        c = new Cerebro(500, 500) { Calmo = true }; dv = arrasta(c, 3, t => new PointF(550, (float)(462 - 200 * t))); Conferir("para cima, ele vai junto: " + dv, dv == "E");
+        c = new Cerebro(500, 500); dv = arrasta(c, 6, t => new PointF((float)(550 + 90 * Math.Cos(t * 9)), (float)(462 + 70 * Math.Sin(t * 9)))); Conferir("arrastando em roda, não fica tonto: " + dv, c.Acao != Acao.Tonto);
+        c = new Cerebro(500, 500) { Calmo = true }; dv = arrasta(c, 2, t => new PointF(550 + (t > .1 ? 6 : 0), 462)); Conferir("botão apertado sem arrastar não conta", dv.StartsWith(" ") && !c.Leva);
+        c = new Cerebro(500, 500) { Calmo = true, Tela = new RectangleF(0, 0, 1920, 1080) }; arrasta(c, 4, t => new PointF((float)Math.Max(30, 550 - 200 * t), 462)); dv = arrasta(c, 2, t => new PointF((float)Math.Min(300, 30 + 200 * t), 462)); Conferir("na beira da tela, ele fica do lado que cabe", c.X > 0 && c.X < 1920);
         // Caixinha: depois de dormir bastante, ele vai, usa, cobre, volta ao mesmo lugar, e dorme outra vez.
         c = new Cerebro(500, 500) { Tela = new RectangleF(0, 0, 1920, 1080) }; s = brinca(c, 80, t => new PointF(550, 462)); string cs = string.Join(" ", s);
         Conferir("depois de dormir, vai à caixinha uma vez só: " + cs, cs.EndsWith("Dormindo Acordando Sentado Caixa Sentado Bocejo Dormindo") && Math.Abs(c.X - 512) < 40 && c.Caixa == 0);
