@@ -27,7 +27,7 @@ button.cor{width:44px;padding:0;border:4px solid var(--casa);box-shadow:0 0 0 2p
 ol{margin:14px 0 0;padding-left:1.3em}li{margin:6px 0;padding-left:4px}
 .jogos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px clamp(12px,2vw,22px);margin-top:24px}@media(min-width:900px){.jogos{grid-template-columns:repeat(4,minmax(0,1fr))}}.jogos canvas{height:clamp(160px,30vw,210px);background:var(--cena);border-radius:22px}
 dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 44px;margin:22px 0 0}dt{font-weight:700;font-size:19px}dd{margin:0}
-.ins{background:var(--sol)}.pedido{background:var(--casa);border-radius:18px;padding:18px 20px;margin-top:12px}.pedido button{margin-top:12px;background:var(--ink);color:var(--casa);border-color:var(--ink)}
+.ins{background:var(--sol)}.ins a{color:var(--ink);font-weight:700}.pedido{background:var(--casa);border-radius:18px;padding:18px 20px;margin-top:12px}.pedido button{margin-top:12px;background:var(--ink);color:var(--casa);border-color:var(--ink)}
 .instalado .so-novo{display:none}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style></head><body>
@@ -93,7 +93,8 @@ const novo = (x, y) => ({ x, y, v: 0, giro: .5, acao: 'sentado', t: 0, parado: 0
   // A caixinha: a etapa (0 vai, 1 cava, 2 faz, 3 cobre, 4 volta, 5 some), o tamanho dela, o lugar, o lado, o que ele fez, quanto está coberto e quanto falta para a próxima.
   etapa: 0, caixa: 0, cx: 0, cy: 0, de0: 0, cs: 1, obra: '', feito: 0, coberto: 0, vontade: 0, vai: false, teimoso: false, boco: 0, esc: 1,
   avisar: 0, aviso: 0,     // o balãozinho de versão nova: quantos segundos faltam e o quanto ele aparece
-  sentido: 0, w: 0, cg: .9, ci: 0, olho: 1, pupila: .4, boca: 0, pata: 0, pisca: 3, vesgo: 0, envesga: 3, vx: 0, vy: 0, freia: false, lado: 1, p: SENTADO.slice() });
+  sentido: 0, w: 0, rl: 1,     // rl: o lado do rabo, de -1 a 1
+  cg: .9, ci: 0, olho: 1, pupila: .4, boca: 0, pata: 0, pisca: 3, vesgo: 0, envesga: 3, vx: 0, vy: 0, freia: false, lado: 1, p: SENTADO.slice() });
 const tA = new Array(N).fill(0), tC = new Array(N).fill(0);
 
 // Começa uma série de tapas. O primeiro é com a pata do lado de quem olha; a altura varia.
@@ -259,6 +260,10 @@ function anda(g, dt, mx, my, clicou, e, forca) {
   g.boca += (boceja - g.boca) * (1 - Math.exp(-dt * 16));
   if (cava) { const n = g.t / .17; g.pata = g.t > .25 ? Math.sin(PI * (n % 1)) : 0; g.mao = Math.floor(n) % 2; g.alto = .22; }
   else g.pata = g.acao === 'patada' ? Math.sin(PI * lim(g.t / g.dur, 0, 1)) : g.pata * Math.exp(-dt * 16);
+  // O rabo troca de lado balançando, e só quando ele já virou de verdade.
+  const cr = Math.cos(g.giro); if (Math.abs(cr) > .2) g.rlAlvo = Math.sign(cr); g.rl += ((g.rlAlvo ?? 1) - g.rl) * (1 - Math.exp(-dt * 7));
+  // De costas, o rabo fica na frente do corpo. Duas marcas, para não piscar quando ele corre bem de lado.
+  const sr = Math.sin(g.giro); g.rabF = sr < -.3 || sr < -.1 && !!g.rabF;
   g.pisca -= dt; if (g.pisca < -.13) g.pisca = 2.5 + Math.random() * 4;
   // De vez em quando, o siamês fica vesgo por um segundo e meio. Os outros não usam este número.
   g.envesga -= dt; if (g.envesga < -1.5) g.envesga = 5 + Math.random() * 6;
@@ -324,10 +329,10 @@ function desenha(c, g, x, y, e) {
   patas.sort((a, b) => a.fundo - b.fundo);
   // Rabo: dez juntas, cada uma vira um pouco mais que a anterior
   const gomos = []; P = rabo; let f = p[0] - 11, s = 0, u = p[1] + 3, el = p[18], az = 0, ant = T(f, s, u);
-  const L = 6.4, on = Math.sin(g.tempo * 2.1), ladoR = Math.cos(g.giro) > 0 ? 1 : -1;
+  const L = 6.4, on = Math.sin(g.tempo * 2.1);
   bola(ant, 5.4);
   for (let i = 1; i <= 10; i++) {
-    az += p[20] * ladoR + .05 * Math.sin(g.tempo * 2.1 - i * .5); el += p[19] + (i > 6 ? .07 * on : 0);
+    az += p[20] * g.rl + .05 * Math.sin(g.tempo * 2.1 - i * .5); el += p[19] + (i > 6 ? .07 * on : 0);
     f -= Math.cos(el) * Math.cos(az) * L; s += Math.cos(el) * Math.sin(az) * L; u = Math.max(4.6, u + Math.sin(el) * L);
     const n = T(f, s, u); liga(ant, 5.4 - (i - 1) * .1, n, 5.4 - i * .1);
     P = new Path2D(); bola(ant, 5.4 - (i - 1) * .1); liga(ant, 5.4 - (i - 1) * .1, n, 5.4 - i * .1); gomos.push(P); P = rabo; ant = n;
@@ -352,7 +357,7 @@ function desenha(c, g, x, y, e) {
   // Topetinho
   for (const [b, d, a] of [[-3, 24, -2], [1.5, 26, 0], [5, 22.5, 0]]) poli(H(2, b - 4, 16), H(a, b, d), H(2, b + 3, 16));
 
-  // Adereços. Cada peça é [camada, forma, cor]. Camadas: -1 atrás do corpo, 3 sobre o corpo e sob as patas da frente, 0 sobre o corpo, 1 sobre a cabeça.
+  // Adereços. Cada peça é [camada, forma, cor]. Camadas: -1 atrás do corpo, 3 sobre o corpo e sob as patas da frente, 0 sobre o corpo, 2 atrás da cabeça, 1 sobre a cabeça.
   const pecas = [], peca = (camada, c, faz) => { const antes = P; P = new Path2D(); faz(); pecas.push([camada, P, c]); P = antes; };
   const [cheia, sombra, detalhe] = cor, vento = lim(g.v / 420, 0, 1), bal = Math.sin(g.tempo * 3) * .6 + Math.sin(g.fase * 4 * PI) * 1.5 * Math.min(1, vento * 3);
   const xf = p[2], xu = p[3] + resp;
@@ -360,14 +365,15 @@ function desenha(c, g, x, y, e) {
     // Saia: um cone entre dois anéis em volta do tronco, com babado na barra.
     const df = p[0] - p[2], du = p[1] - p[3], dd = Math.hypot(df, du), af = df / dd, au = du / dd;
     const anel = (k, raio, n) => { const l = []; for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, b = Math.cos(a) * raio, m = Math.sin(a) * raio; l.push([xf + df * k - au * b, m, Math.max(2, xu + du * k + af * b)]); } return l; };
-    const cinto = anel(.52, 13.6, 16).map(q => T(...q)), barra = anel(1 + 5 / dd, 17 + 4 * Math.min(1, senta) + bal * .4, 14).map(q => T(...q));
+    const cinto = anel(.52, 13.6, 16).map(q => T(...q)), sq = Math.min(1, senta), k1 = 1 + (5 + 3 * sq) / dd, r1 = 17 + 7 * sq, barra = anel(k1, r1 + bal * .4, 14).map(q => T(...q));
     const casco = l => { l = [...l].sort((a, b) => a[0] - b[0] || a[1] - b[1]); const m = v => { const h = []; for (const q of v) { while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (q[1] - h.at(-2)[1]) - (h.at(-1)[1] - h.at(-2)[1]) * (q[0] - h.at(-2)[0]) <= 0) h.pop(); h.push(q); } h.pop(); return h; }; return m(l).concat(m(l.reverse())); };
     // A saia fica no quadril, atrás das patas da frente. O corpete do vestido vira manga no ombro.
     if (veste.corpo === 'vestido') peca(3, cheia, () => { const a = T(xf + 1, 0, xu + 1), b = T(xf + df * .6, 0, xu + du * .6); bola(a, 13.6); liga(a, 13.6, b, 14); });
     peca(3, sombra, () => barra.forEach(q => bola(q, 4.2)));
     peca(3, cheia, () => { poli(...casco([...cinto, ...barra])); });
-    peca(3, detalhe, () => { for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * PI; if (visL(-au * Math.cos(a), Math.sin(a), af * Math.cos(a)) > -.1) bola(cinto[i], 1.7); } });
-    if (visL(af, 0, au) > 0) pecas.push([3, rabo, 'rabo']);     // de costas, o rabo sai por cima da saia
+    // Uma conta aparece quando o pedaço da saia embaixo dela olha para quem vê. De costas, a própria saia esconde a cintura.
+    const abre = (r1 - 13.6) / (dd * (k1 - .52)), eixo = visL(af, 0, au) * abre;
+    peca(3, detalhe, () => { for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * PI; if (visL(-au * Math.cos(a), Math.sin(a), af * Math.cos(a)) > eixo + .02) bola(cinto[i], 1.7); } });
   }
   if (veste.pescoco) {
     // O pescoço: eixo do peito para a cabeça; o nó fica na frente dele.
@@ -376,16 +382,21 @@ function desenha(c, g, x, y, e) {
     for (let i = 0; i <= 20; i++) { const a = i / 20 * 2 * PI, b = Math.cos(a), m = Math.sin(a); volta3.push([visL(au * b, m, -af * b), T(kf + au * b * R, m * R, ku - af * b * R)]); }
     peca(0, cheia, () => { const w = grosso ? 5.4 : 1.5; for (let i = 0; i < 20; i++) if (volta3[i][0] > -.25 && volta3[i + 1][0] > -.25) { bola(volta3[i][1], w); liga(volta3[i][1], w, volta3[i + 1][1], w); } });
     if (grosso) {
-      // A ponta do cachecol cai do lado e voa para trás quando ele corre.
-      // O nó anda em volta do pescoço para ficar do lado de quem olha. Assim, a ponta nunca surge de repente.
-      const m = lim(cg * 1.6, -1, 1) * .95, b = Math.sqrt(1 - m * m), sopra = Math.min(1, vento * 1.7), cam = visL(b, m, 0) > 0 ? 0 : -1; let a = [kf + b * 12.5, m * 12.5, ku - 4 + 6 * Math.abs(m) * sopra], pts = [T(...a)];
-      for (let i = 1; i < 5; i++) { a = [a[0] - 7.5 * sopra - (i > 2 ? bal * .5 : 0), a[1] + m * .7, Math.max(4, a[2] - 5.4 * (1 - .85 * sopra) + sopra * bal * .4)]; pts.push(T(...a)); }
-      peca(cam, cheia, () => { for (let i = 0; i < 4; i++) { bola(pts[i], 4); liga(pts[i], 4, pts[i + 1], 4.4); } }); peca(cam, detalhe, () => liga(pts[3], 4.2, [(pts[3][0] + pts[4][0]) / 2, (pts[3][1] + pts[4][1]) / 2], 4.3)); peca(cam, sombra, () => bola(pts[0], 4.9));
+      // O nó fica preso na frente do pescoço e vira junto com o corpo. As duas pontas caem no peito.
+      // Correndo, cada ponta voa para trás pelo seu lado: assim, sempre há uma à vista.
+      const sopra = Math.min(1, vento * 1.7), mix = (a, b) => a + (b - a) * sopra;
+      for (const l of [-1, 1]) {
+        const n = l > 0 ? 4 : 3, pts = [], cam = visL(1 - sopra, l * (.25 + .75 * sopra), 0) > 0 ? 0 : -1;
+        for (let i = 0; i <= n; i++) pts.push(T(kf + mix(12.8 + i * .4, 10 - 7.5 * i) - (i > 1 ? bal * .3 : 0), l * mix(1.5 + 1.9 * i, Math.min(13.5, 5 + 6 * i)) + (i > 1 ? bal * .3 : 0), Math.max(4, ku - 4 - mix(5.2 * i, .9 * i - sopra * bal * .4 * i))));
+        peca(cam, cheia, () => { for (let i = 0; i < n; i++) { bola(pts[i], 3.6); liga(pts[i], 3.6, pts[i + 1], 4); } });
+        peca(cam, detalhe, () => liga(pts[n], 4, [(pts[n][0] + pts[n - 1][0]) / 2, (pts[n][1] + pts[n - 1][1]) / 2], 3.9));
+      }
+      const no = T(kf + 12.8, 0, ku - 4); peca(visL(1, 0, 0) > -.12 ? 0 : -1, sombra, () => bola(no, 4.9));
     } else {
       // De perfil, a peça sai para a frente do peito. Deitado, ela encolhe até sumir embaixo dele.
-      const frente = visL(1, 0, 0), k = 1 - suave((g.pesos.deitado - .1) / .5), of = xf + 11.5 + 5.5 * (1 - Math.min(1, Math.abs(frente) * 1.6)), ou = xu - 5, camada = frente > 0 ? 1 : -1, no = T(of, 0, ou);
+      const frente = visL(1, 0, 0), k = 1 - suave((g.pesos.deitado - .1) / .5), of = xf + 11.5 + 5.5 * (1 - Math.min(1, Math.abs(frente) * 1.6)), ou = xu - 5, camada = frente > -.12 ? 0 : -1, no = T(of, 0, ou);
       if (k > .03) {
-        if (item === 'borboleta') { peca(camada, cheia, () => { for (const l of [1, -1]) { const q = T(of - 1, l * 8.5 * k, ou + bal * .3); liga(no, 1.6 * k, q, 4.8 * k); } }); peca(camada, sombra, () => bola(no, 2.7 * k)); }
+        if (item === 'borboleta') { for (const l of [1, -1]) peca(visL(1, l * .6, 0) > 0 ? 0 : -1, cheia, () => liga(no, 1.6 * k, T(of - 1, l * 8.5 * k, ou + bal * .3), 4.8 * k)); peca(camada, sombra, () => bola(no, 2.7 * k)); }
         else {
           const m = T(of + (1.5 - vento * 6) * k, bal * .4, ou - (11 - vento * 4) * k), b = T(of + (1 - vento * 10) * k, bal * .8, Math.max(3, ou - (16 - vento * 6) * k));
           peca(camada, cheia, () => { liga(no, 1.9 * k, m, 3.9 * k); liga(m, 3.9 * k, b, .8 * k); }); peca(camada, sombra, () => bola(no, 3 * k));
@@ -394,11 +405,10 @@ function desenha(c, g, x, y, e) {
     }
   }
   if (veste.cabeca) {
-    // Lacinho: junto da orelha, preso na cabeça.
-    // Visto do outro lado, ele sobe para o alto da cabeça. Trocar de camada fazia o laço piscar.
-    const alto = 6 * suave((.45 - (.45 * S[1] + .9 * U[1]) * CC - .9 * U[2] * CS) / .7), no = H(5, 9, 18.5 + alto);
-    peca(1, cheia, () => { for (const [a, b, d] of [[9.5, 2, 22.5], [0, 16.5, 16]]) liga(no, 1.4, H(a, b, d + alto), 4.7); });
-    peca(1, sombra, () => bola(no, 2.8));
+    // Lacinho: preso ao lado da orelha. Cada pedaço passa para trás da cabeça na sua vez, quando chega na beira dela.
+    const no = H(5, 9.5, 19), cam = (a, b, d) => (a * F[1] + b * S[1] + d * U[1]) * CC + (a * F[2] + b * S[2] + d * U[2]) * CS > 0 ? 1 : 2;
+    for (const [a, b, d] of [[9.5, 2.5, 23], [0, 17, 16.5]]) peca(cam(a, b, d), cheia, () => liga(no, 1.4, H(a, b, d), 4.7));
+    peca(cam(5, 9.5, 19), sombra, () => bola(no, 2.8));
   }
 
   // A caixinha: o fundo e a areia ficam atrás dele; a parede da frente, na frente.
@@ -426,14 +436,18 @@ function desenha(c, g, x, y, e) {
   const dentroDe = (q, faz) => { c.save(); c.clip(q); faz(); c.restore(); };
   const pintaRabo = () => { parte(rabo, pelo.rabo || pelo.pelo); if (pelo.marca) gomos.forEach((q, i) => { if (pelo.listras ? i % 3 === 1 || i === 9 : i > 7) { c.fillStyle = pelo.marca; c.fill(q); } }); };
   const pintaPata = (q, w, manga) => { parte(q.pata, w); if (pelo.pe) dentroDe(q.pata, () => { c.fillStyle = pelo.pe; c.fill(q.meia); }); if (pelo.linha && w === pelo.pelo) dentroDe(corpo, () => { c.fillStyle = w; c.fill(q.une); }); if (pelo.marca) dentroDe(q.pata, () => { c.fillStyle = pelo.marca; c.fill(q.marca); }); if (manga) dentroDe(manga[1], () => { c.fillStyle = manga[2]; c.fill(q.une); }); };
-  const pinta = camada => { for (const [k, q, w] of pecas) if (k === camada) { if (w === 'rabo') pintaRabo(); else parte(q, w); } };
+  const pinta = camada => { for (const [k, q, w] of pecas) if (k === camada) parte(q, w); };
   const vis = n => n[1] * CC + n[2] * CS, frenteR = vis(F), costas = visL(1, 0, 0) < -.3;
 
   // Marcas do tronco: pontos na superfície, de cima para os lados. Só as que olham para quem vê.
   const marcasDoCorpo = () => {
     if (!pelo.marca) return; const df = p[0] - p[2], du = p[1] - p[3], dd = Math.hypot(df, du), af = df / dd, au = du / dd; c.fillStyle = pelo.marca;
     const lugar = (k, a, raio) => { const b = Math.cos(a), m = Math.sin(a), rr = 12.5 + 2 * k; if (visL(-au * b, m, af * b) < 0) return; P = new Path2D(); bola(T(xf + df * k - au * b * rr, m * rr, xu + du * k + af * b * rr), raio); c.fill(P); };
-    if (pelo.listras) for (const k of [.22, .55, .9]) for (let i = -8; i <= 8; i++) lugar(k, PI + i * .24, 2.6 - Math.abs(i) * .17);
+    if (pelo.listras) for (const k of [.22, .55, .9]) {
+      // Uma faixa contínua: liga os pontos vizinhos que estão à vista.
+      P = new Path2D(); let ant = null; for (let i = -8; i <= 8; i++) { const a = PI + i * .24, b = Math.cos(a), m = Math.sin(a), rr = 12.5 + 2 * k, q = visL(-au * b, m, af * b) > 0 && [T(xf + df * k - au * b * rr, m * rr, xu + du * k + af * b * rr), 2.4 - Math.abs(i) * .16]; if (q) ant ? liga(ant[0], ant[1], q[0], q[1]) : bola(q[0], q[1]); ant = q; }
+      c.fill(P);
+    }
     if (pelo.manchas) { lugar(.5, PI - .5, 7); lugar(.95, PI - 1.15, 4.6); lugar(.7, PI + .8, 5.6); }
   };
   // Um disco preso na cabeça: a é o giro, b a altura, em radianos. faz desenha com o centro em 0,0.
@@ -482,16 +496,17 @@ function desenha(c, g, x, y, e) {
     c.restore();
   };
 
-  // Do mais longe para o mais perto.
-  if (costas) pintaCabeca(); else pintaRabo();
+  // Do mais longe para o mais perto. A cabeça fica por cima do corpo; só deitado ou esticado de costas ela fica atrás dele.
+  const atras = costas && p[3] + p[5] < 38, rabF = g.rabF ?? sg < -.2;
+  if (atras) { pinta(2); pintaCabeca(); } if (!rabF) pintaRabo();
   pinta(-1);
   for (const q of patas) if (q.fundo < 0) pintaPata(q, pelo.longe);
   parte(corpo, pelo.pelo); if (pelo.marca) dentroDe(corpo, marcasDoCorpo);
   for (const q of patas) if (q.fundo >= 0 && !(q.frente && veste.corpo)) pintaPata(q, pelo.pelo);
-  if (costas && pelo.linha) { P = new Path2D(); bola(H(0, 0, 1), 17.7); c.fillStyle = pelo.pelo; c.fill(P); }   // tira o risco do pescoço de cima da cabeça
-  if (costas) pintaRabo();
+  if (atras && pelo.linha) { P = new Path2D(); bola(H(0, 0, 1), 17.7); c.fillStyle = pelo.pelo; c.fill(P); }   // tira o risco do pescoço de cima da cabeça
   pinta(3); if (veste.corpo) for (const q of patas) if (q.fundo >= 0 && q.frente) pintaPata(q, pelo.pelo, veste.corpo === 'vestido' && pecas[0]);
-  pinta(0); if (!costas) pintaCabeca(); pinta(1);
+  pinta(0); if (!atras) { pinta(2); pintaCabeca(); } pinta(1);
+  if (rabF) pintaRabo();     // de costas, o rabo está na frente de tudo
 
   // Corações do carinho e estrelas da tontura, em volta da cabeça.
   const [tx, ty] = H(0, 0, 0), solto = (cor, al, faz) => { c.globalAlpha = al; c.beginPath(); faz(); c.closePath(); c.strokeStyle = '#1c1a20'; c.lineWidth = 2; c.stroke(); c.fillStyle = cor; c.fill(); c.globalAlpha = 1; };
@@ -529,8 +544,8 @@ const olho=new IntersectionObserver(l=>{for(const e of l)telas.find(t=>t.c===e.t
 const tela=(c,faz)=>{telas.push({c,faz,vis:false});olho.observe(c)};
 let mx=null,my=null;addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY});
 // A turma: cada um fica sentado, e a cabeça acompanha a seta.
-const turma=['laranja','preto','siames','cinza','branco'].map((k,i)=>{const g=G.novo(0,0);g.calmo=true;g.gato=k;g.lado=i<2?1:-1;g.pisca=1+i;return g}),lim=(v,a,b)=>Math.max(a,Math.min(b,v));
-tela($('turma'),(c,dt)=>{const[g,w,h]=mede(c),r=c.getBoundingClientRect(),e=Math.min(h/125,w/5/72),chao=h*.8,passo=Math.min(w/5.3,170*e);
+const turma=['laranja','preto','siames','cinza','branco'].map((k,i)=>{const g=G.novo(0,0);g.calmo=true;g.gato=k;g.lado=g.rl=g.rlAlvo=i<2?1:-1;g.giro=i<2?.95:Math.PI-.95;g.pisca=1+i;return g}),lim=(v,a,b)=>Math.max(a,Math.min(b,v));
+tela($('turma'),(c,dt)=>{const[g,w,h]=mede(c),r=c.getBoundingClientRect(),e=Math.min(h/125,w/5/84),chao=h*.8,passo=Math.min(w/5.3,170*e);
  g.fillStyle='#1f6fc4';g.fillRect(0,chao-6*e,w,h);g.fillStyle='#5aa9e6';g.fillRect(0,chao-6*e,w,9*e);
  turma.forEach((a,i)=>{a.x=w/2+(i-2)*passo;a.y=chao+6*e;const px=mx===null?w/2:mx-r.left,py=my===null?chao-60*e:my-r.top;g.fillStyle='#0d3d7455';g.beginPath();g.ellipse(a.x-4*e,a.y+3*e,30*e,7*e,0,0,7);g.fill();G.anda(a,dt,a.x+lim(px-a.x,-39*e,39*e),lim(py,a.y-100*e,a.y+20*e),false,e);a.amor=0;G.desenha(g,a,a.x,a.y,e)})});
 // O provador
@@ -545,9 +560,9 @@ fila('Cor',Object.keys(G.CORES).map(k=>[k,k,G.CORES[k][0]]),'azul',k=>p.cor=k);
 const ic=G.novo(0,0);ic.giro=Math.PI/2;ic.gato='laranja';tela($('icone'),(c,dt)=>{const[g]=mede(c);G.anda(ic,dt,0,0,false,1,'sentado');G.desenha(g,ic,18,53,.68)});
 // As brincadeiras. seta: onde a seta fica, no tempo t.
 const seta=(g,x,y,ap)=>{g.save();g.translate(x,y);g.scale(ap?1.15:1.4,ap?1.15:1.4);g.beginPath();for(const q of[[0,0],[0,16],[4,12.4],[6.8,18.6],[9.6,17.4],[6.9,11.4],[12,11.2]])g.lineTo(...q);g.closePath();g.lineJoin='round';g.strokeStyle='#fff';g.lineWidth=3.4;g.stroke();g.fillStyle='#221a2b';g.fill();g.restore()};
-const J=[['patada','laranja','Um tapinha','Clique perto dele.',t=>[62,-62,t%1.3<.25]],['tapas','cinza','Vários tapas','Clique várias vezes seguidas. Ele fica em pé.',t=>[58,-74,t%.2<.1]],['carinho','siames','Carinho','Passe o mouse bem devagar em cima dele.',t=>[22*Math.sin(t*2.4),-62]],['tonto','branco','Tontura','Gire o mouse depressa em volta dele.',t=>[72*Math.cos(t*8),-48+42*Math.sin(t*8)]],['ataque','preto','Ataque','Pare o mouse por uns segundos. Às vezes ele pula em cima.',t=>[74,-30]],['correndo','laranja','Laser','Às vezes ele acha que a seta é um laser e sai correndo.',t=>[74+8*Math.sin(t*9),-14+7*Math.sin(t*13)]],['deitado','branco','Soneca','Deixe o mouse quieto. Ele boceja e dorme.'],['caixa','preto','Caixinha de areia','Depois de dormir um tempo, ele acorda apertado.']];
+const J=[['patada','laranja','Um tapinha','Clique perto dele.',t=>[62,-62,t%1.3<.25]],['tapas','cinza','Vários tapas','Clique várias vezes seguidas. Ele fica em pé.',t=>[58,-74,t%.2<.1]],['carinho','siames','Carinho','Passe o mouse bem devagar em cima dele.',t=>[22*Math.sin(t*2.4),-62]],['tonto','branco','Tontura','Gire o mouse depressa em volta dele.',t=>[72*Math.cos(t*8),-48+42*Math.sin(t*8)]],['ataque','preto','Ataque','Pare o mouse por uns segundos. Às vezes ele pula em cima.',t=>[74,-30]],['correndo','laranja','Laser','Às vezes ele acha que a seta é um laser e sai correndo.',t=>[58+6*Math.sin(t*9),-14+7*Math.sin(t*13)]],['deitado','branco','Soneca','Deixe o mouse quieto. Ele boceja e dorme.'],['caixa','preto','Caixinha de areia','Depois de dormir um tempo, ele acorda apertado.']];
 for(const[f,k,n,txt,onde]of J){const a=document.createElement('article'),c=document.createElement('canvas'),h=document.createElement('h3'),d=document.createElement('p');c.setAttribute('role','img');c.setAttribute('aria-label',n);h.textContent=n;d.textContent=txt;a.append(c,h,d);$('jogos').append(a);const g=G.novo(0,0);g.gato=k;g.giro=f==='correndo'?.15:f==='carinho'?1.2:.6;let t=0;
- tela(c,(c,dt)=>{t+=dt;const[q,w,h]=mede(c),e=Math.min(1.35,w/190);G.anda(g,dt,0,0,false,1,f);const x=w/2-({tapas:4,correndo:-14}[f]??(onde&&f!=='carinho'&&f!=='tonto'?16:0))*e,y=h*.8;G.desenha(q,g,x,y,e);if(onde){const s=onde(t);seta(q,x+s[0]*e,y+s[1]*e,s[2])}})}
+ tela(c,(c,dt)=>{t+=dt;const[q,w,h]=mede(c),e=Math.min(1.35,w/190);G.anda(g,dt,0,0,false,1,f);const x=w/2-({tapas:4,correndo:2}[f]??(onde&&f!=='carinho'&&f!=='tonto'?16:0))*e,y=h*.8;G.desenha(q,g,x,y,e);if(onde){const s=onde(t);seta(q,x+s[0]*e,y+s[1]*e,s[2])}})}
 $('copiar').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText($('pedido').textContent);b.textContent='Copiado'}catch{getSelection().selectAllChildren($('pedido'));b.textContent='Selecionado: aperte Ctrl + C'}setTimeout(()=>b.textContent='Copiar o pedido',2500)};
 let ult=0;const pinta=forca=>{for(const t of telas)if(t.vis||forca)t.faz(t.c,forca?.001:t.dt)};
 const roda=z=>{const dt=Math.min(.05,(z-ult)/1000||.016);if(z-ult>14){ult=z;for(const t of telas)t.dt=dt;pinta()}requestAnimationFrame(roda)};
