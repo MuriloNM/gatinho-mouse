@@ -242,13 +242,14 @@ class Janela : Form
             dentro = onde == "so" ? AcharJanela(m) : IntPtr.Zero;
             if (onde == "so") cheia |= dentro == IntPtr.Zero;
             else cheia |= TelaCheia() || onde == "menos" && NaLista(Win.GetAncestor(Win.WindowFromPoint(m), 2));
+            gato.Tela = Screen.FromPoint(new Point((int)gato.X, (int)gato.Y)).Bounds;
             MarcarArea(); if (escondido && !cheia) gato.Entrar(e);
             if (cheia != escondido) { escondido = cheia; Visible = !cheia; }
             if (!cheia) Win.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13);
         }
         if (dentro != IntPtr.Zero) MarcarArea();
         gato.Passo(dt, m.X, m.Y, clicou, e);
-        ritmo = escondido ? 200 : gato.Acao == Acao.Andando || gato.Acao == Acao.Correndo || gato.Acao == Acao.Bote ? 1 : gato.Acao == Acao.Dormindo ? 40 : 15;
+        ritmo = escondido ? 200 : gato.Acao == Acao.Andando || gato.Acao == Acao.Correndo || gato.Acao == Acao.Bote || gato.Acao == Acao.Caixa && gato.Vel > 0 ? 1 : gato.Acao == Acao.Dormindo ? 40 : 15;
         if (!escondido && !acabou) Pintar((float)e);
     }
 

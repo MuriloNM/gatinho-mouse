@@ -31,7 +31,7 @@ public class Pelo
         { "siames", new Pelo { Cor = C(0xfdeac8), Longe = C(0xecd3aa), Dentro = C(0xf08a80), Olho = C(0x9ddcf8), Nariz = C(0xee6a75), Pe = C(0x864d42), Rabo = C(0x864d42), Orelha = C(0x864d42), Vesgo = true, Mascara = C(0x864d42) } } };
 }
 
-public enum Acao { Sentado, Andando, Correndo, Patada, Bocejo, Dormindo, Acordando, Tocaia, Bote, Tonto }
+public enum Acao { Sentado, Andando, Correndo, Patada, Bocejo, Dormindo, Acordando, Tocaia, Bote, Tonto, Caixa }
 
 // O comportamento, sem janela: recebe o mouse e diz onde o gato está, para onde olha e em que pose.
 public class Cerebro
@@ -45,7 +45,9 @@ public class Cerebro
         Deita = { -15,13, 10,12, 12,10, 25,8,0, 24,-8,0, -4,14,0, -6,-13,0, -.1,0,.33, .35,0 },
         Estica = { -17,29, 13,14, 13,11, 38,7,0, 38,-7,0, -20,8,0, -20,-8,0, 1.1,.14,0, -.25,0 },
         Agacha = { -17,25, 14,14, 14,12, 27,8,0, 23,-8,0, -13,10,0, -13,-10,0, .35,.08,0, -.15,0 },
-        Voa = { -19,25, 15,29, 15,17, 37,7,24, 37,-7,27, -37,7,9, -37,-7,13, .3,.05,0, 0,0 };
+        Voa = { -19,25, 15,29, 15,17, 37,7,24, 37,-7,27, -37,7,9, -37,-7,13, .3,.05,0, 0,0 },
+        EmPe = { -6,28, 3,53, 7,18, 17,8,42, 17,-8,42, -3,9,0, -3,-9,0, -.95,.12,.05, .1,0 },
+        Fazendo = { -13,14, 2,28, 7,19, 12,8,0, 12,-8,0, -1,13,0, -1,-13,0, 1.25,.09,0, 0,0 };
 
     public double X, Y, Vel;           // a posição dos pés, em pixels da tela
     public Acao Acao = Acao.Sentado;
@@ -61,12 +63,22 @@ public class Cerebro
     public double Deitado { get { return pesos[4]; } }
     // O mouse: a rapidez e o afago, para o carinho; quanto ele girou, para a tontura; e o ataque, uma vez por parada.
     double antX = double.NaN, antY, pontoX, pontoY, rumo = double.NaN, giros, rapidez, afago, espera = 4, deX, deY, ateX, ateY; bool amado, atacou;
+    // Os tapas: quantos faltam, com que pata, se em pé, a altura e a duração de um. O laser: quanto falta da corrida e do descanso depois dela.
+    int tapas, cliques; double dur = .46, clique = 9, laser, cansa; bool empe;
+    public int Mao = 1; public double Alto = 1; public double EmPeso { get { return pesos[8]; } }
+    public double Laser { get { return laser; } set { laser = value; } }
+    // A caixinha: a etapa (0 vai, 1 cava, 2 faz, 3 cobre, 4 volta, 5 some), o tamanho dela, o lugar, o lado, o que ele fez, quanto está coberto e quanto falta para a próxima.
+    public int Etapa, CaixaLado = 1; public double Caixa, CaixaX, Feito, Coberto, Boco; public bool Coco, Vai;
+    public RectangleF Tela;            // a tela onde ele está; vazia é sem limite. A caixinha tem de caber nela
+    double origem, caixaMx, caixaMy, vontade;
     double vx, vy; bool freia;         // a velocidade tem direção: para inverter, ele freia, vira e arranca
+    double giroV, fioX = double.NaN, fioY;   // a velocidade do giro; o ponto que ele segue
+    int sentido;                       // para que lado ele está dando a meia-volta; 0 é nenhuma
     double parado, fase, pisca = 3, envesga = 3, lado = 1;
-    readonly double[] pesos = { 1, 0, 0, 0, 0, 0, 0, 0 }, alvo = new double[8];      // sentado, de pé, andando, correndo, deitado, esticado, agachado, voando
-    readonly double[][] poses = { Senta, DePe, new double[N], new double[N], Deita, Estica, Agacha, Voa };
+    readonly double[] pesos = { 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, alvo = new double[10];      // sentado, de pé, andando, correndo, deitado, esticado, agachado, voando, em pé nas duas patas, na caixinha
+    readonly double[][] poses = { Senta, DePe, new double[N], new double[N], Deita, Estica, Agacha, Voa, EmPe, Fazendo };
     readonly Random sorte = new Random();
-    public double Sentar { get { return Math.Min(1, pesos[0] + pesos[4]); } }
+    public double Sentar { get { return Math.Min(1, pesos[0] + pesos[4] + pesos[9]); } }
 
     public Cerebro(double x, double y) { X = x; Y = y; }
     static double Lim(double v, double a, double b) { return v < a ? a : v > b ? b : v; }
@@ -115,32 +127,74 @@ public class Cerebro
             double an = Math.Atan2(py, px), di = double.IsNaN(rumo) ? 0 : Volta(an - rumo); giros = Math.Abs(di) < 2.2 ? giros + di : giros * .5; rumo = an; pontoX = mx; pontoY = my;
         }
         giros *= Longe(mx, my) < 320 * e ? Math.Exp(-dt * .35) : 0;
-        if (Math.Abs(giros) > 14.5 && Acao != Acao.Tonto && Acao != Acao.Dormindo && Acao != Acao.Acordando && Acao != Acao.Bote) { Mudar(Acao.Tonto); giros = 0; }
+        if (Math.Abs(giros) > 14.5 && Acao != Acao.Tonto && Acao != Acao.Dormindo && Acao != Acao.Acordando && Acao != Acao.Bote && Acao != Acao.Caixa) { Mudar(Acao.Tonto); giros = laser = cansa = 0; }
         bool afaga = (Acao == Acao.Sentado || Acao == Acao.Bocejo || Acao == Acao.Dormindo) && Math.Abs(mx - X) < 34 * e && my > Y - 95 * e && my < Y + 4 * e && rapidez > 15 && rapidez < 450;
         afago = Lim(afago + (afaga ? dt : -dt * .9), 0, 1.6); amado = afago > (amado ? .15 : .8);
         if (amado) { parado = 0; if (Acao == Acao.Bocejo) Mudar(Acao.Sentado); }
     }
 
+    // Começa uma série de tapas. O primeiro é com a pata do lado de quem olha; a altura varia.
+    void Bater(int n, bool emPe)
+    {
+        Acao = Acao.Patada; T = emPe ? -.16 : 0; tapas = n; empe = emPe; dur = n > 1 ? .19 : .46; Mao = Math.Cos(Giro) > 0 ? 1 : 0;
+        Alto = n > 1 ? .3 : Calmo || sorte.NextDouble() < .5 ? 1 : .35;
+    }
+
+    // A caixinha de areia aparece do lado de lá do mouse. Se não cabe na tela, vai para o outro lado; se não cabe em nenhum, fica para depois.
+    const double Distancia = 60;
+    bool Cabe(double s, double e) { double x = X + s * Distancia * e; var a = Area.IsEmpty ? Tela : Area; return a.IsEmpty || x > a.Left + 56 * e && x < a.Right - 56 * e; }
+    void ChamarCaixa(double mx, double my, double e)
+    {
+        Vai = false; double s = Cabe(-lado, e) ? -lado : lado; if (!Cabe(s, e)) return;
+        Acao = Acao.Caixa; T = Caixa = Feito = Coberto = 0; Etapa = 0; CaixaLado = (int)s; CaixaX = X + s * Distancia * e; origem = X; caixaMx = mx; caixaMy = my; Coco = sorte.NextDouble() >= .5; vontade = 300;
+    }
+    void Passar(int n) { Etapa = n; T = 0; }
+    bool Ir(double x, double s, double dt, double e) { vx = s * 85 * e; X += vx * dt; if ((X - x) * s < 0) return false; X = x; vx = 0; return true; }
+    void UsarCaixa(double dt, double mx, double my, double e)
+    {
+        vx = vy = 0; Caixa = Lim(Caixa + (Etapa == 5 ? -dt / .22 : dt / .3), 0, 1);
+        // O mouse foi embora: ele larga tudo e vai atrás.
+        if (Etapa < 5 && Math.Sqrt((mx - caixaMx) * (mx - caixaMx) + (my - caixaMy) * (my - caixaMy)) > 90 * e && Longe(mx, my) > 260 * e) Passar(5);
+        if (Etapa == 0) { if (T > .5 && Ir(CaixaX, CaixaLado, dt, e)) Passar(1); }
+        else if (Etapa == 1) { if (T > 1.3) Passar(2); }
+        else if (Etapa == 2) { Feito = Lim((T - .6) / 1.9, 0, 1); if (T > 3.3) Passar(3); }
+        else if (Etapa == 3) { Coberto = Suave((T - .4) / 1.2); if (T > 1.8) Passar(4); }
+        else if (Etapa == 4) { if (Ir(origem, -CaixaLado, dt, e)) Passar(5); }
+        else if (Caixa <= 0) { Mudar(Acao.Sentado); parado = 0; espera = 99; }
+        Vel = Math.Abs(vx);
+    }
+
     // e é a escala do desenho em pixels; dt em segundos.
     public void Passo(double dt, double mx, double my, bool clicou, double e)
     {
-        Tempo += dt; T += dt; Escala = e;
+        Tempo += dt; T += dt; Escala = e; vontade -= dt;
+        // Ele segue um ponto preso à seta por uma cordinha: a tremida da mão não passa para o corpo. A cabeça segue a seta de verdade.
+        if (double.IsNaN(fioX)) { fioX = mx; fioY = my; }
+        double tx = mx - fioX, ty = my - fioY, corda = Math.Sqrt(tx * tx + ty * ty); if (corda > 4 * e) { fioX += tx * (1 - 4 * e / corda); fioY += ty * (1 - 4 * e / corda); }
         // Ele para ao lado do mouse, com a cabeça na altura da seta, sem cobrir o que está embaixo dela.
         bool mov = Acao == Acao.Andando || Acao == Acao.Correndo;
         // Se o mouse passa por cima dele, ele para primeiro. Só anda de novo se o mouse for para longe.
         // Com o mouse em cima, ele fica sentado e só a cabeça acompanha.
         bool sobre = !mov && Math.Abs(mx - X) < 60 * e && my > Y - 105 * e && my < Y + 25 * e;
-        if (Math.Abs(mx - X) > (sobre ? 40 : 14) * e) { double l = mx >= X ? 1 : -1; if (l != lado) { lado = l; freia = mov; } }
-        double ax = mx - lado * 50 * e, ay = my + 38 * e; Prender(ref ax, ref ay, e);
+        if (Math.Abs(mx - X) > (sobre ? 40 : 14) * e) { double l = mx >= X ? 1 : -1; if (l != lado) { lado = l; freia = mov && !(laser > 0); } }
+        // No laser, o alvo é a própria seta, na ponta das patas.
+        bool luz = laser > 0; double ax = fioX - lado * (luz ? 34 : 50) * e, ay = fioY + (luz ? 8 : 38) * e; Prender(ref ax, ref ay, e);
         double dx = ax - X, dy = ay - Y, d = Math.Sqrt(dx * dx + dy * dy);
-        if (d > 44 * e || !mov) freia = false;
-        bool longe = !sobre && d > (mov && !freia ? 2 : 44) * e || mov && Vel > 60 * e;
+        if (d > 44 * e && cansa <= 0 || !mov) freia = false;
+        // O laser acaba sozinho. Aí ele freia, senta e descansa um pouco antes de voltar a seguir.
+        if (luz && (laser -= dt) <= 0) { laser = 0; cansa = 2; freia = mov; }
+        if (Acao == Acao.Sentado) cansa = Math.Max(0, cansa - dt);
+        bool caca = laser > 0, longe = cansa <= 0 && (caca ? d > (mov ? 12 : 26) * e : !sobre && d > (mov && !freia ? 2 : 44) * e) || mov && Vel > (caca ? 260 : 60) * e;
         Mouse(dt, mx, my, e);
-        bool ocupado = Acao == Acao.Tonto || Acao == Acao.Tocaia || Acao == Acao.Bote;
+        bool ocupado = Acao == Acao.Tonto || Acao == Acao.Tocaia || Acao == Acao.Bote || Acao == Acao.Caixa;
+        // Cada clique é um tapinha. Do terceiro clique seguido em diante, ele fica em pé e bate com as duas patas.
+        clique += dt; if (clicou) { cliques = clique < .7 ? cliques + 1 : 1; clique = 0; }
         if (clicou && !mov && !ocupado && Acao != Acao.Acordando)
         {
-            parado = 0; bool dormia = Acao == Acao.Dormindo;
-            Mudar(dormia ? Acao.Acordando : Acao.Patada); if (!dormia) T = 0;
+            parado = 0;
+            if (Acao == Acao.Dormindo) Mudar(Acao.Acordando);
+            else if (Acao == Acao.Patada) { tapas = Math.Min(8, tapas + 1); empe |= cliques > 2; }
+            else { bool varios = cliques > 2 || !Calmo && sorte.NextDouble() < .25; Bater(varios ? cliques > 2 ? 2 : 5 : 1, varios); }
         }
         if (Acao == Acao.Tonto) { if (T > 2.6) { Mudar(Acao.Sentado); parado = 0; } }
         else if (Acao == Acao.Tocaia)
@@ -155,50 +209,74 @@ public class Cerebro
             double u = Lim(T / .38, 0, 1); X = deX + (ateX - deX) * u; Y = deY + (ateY - deY) * u;
             if (T > 1) { Mudar(Acao.Sentado); parado = 0; }
         }
-        else if (Acao == Acao.Dormindo) { if (longe) Mudar(Acao.Acordando); }
+        else if (Acao == Acao.Caixa) UsarCaixa(dt, mx, my, e);
+        // Dormiu bastante: ele acorda com vontade de ir à caixinha. No máximo uma vez a cada 5 minutos.
+        else if (Acao == Acao.Dormindo) { if (longe) Mudar(Acao.Acordando); else if (T > 25 && vontade <= 0 && !Calmo) { Mudar(Acao.Acordando); Vai = true; } }
         else if (Acao == Acao.Acordando) { if (T > .95) { Mudar(Acao.Sentado); parado = 0; } }
+        else if (Vai && Acao == Acao.Sentado) { if (longe) Vai = false; else ChamarCaixa(mx, my, e); }
         // Duas marcas de velocidade, para não trocar de nome toda hora no limite.
-        else if (longe) { if (!mov) { atacou = false; espera = sorte.NextDouble() < .6 ? 3.5 + sorte.NextDouble() * 3 : 99; } Mudar(Vel > (Acao == Acao.Correndo ? 230 : 280) * e ? Acao.Correndo : Acao.Andando); parado = 0; }
-        else if (Acao == Acao.Patada) { if (T > .5) Mudar(Acao.Sentado); }
+        else if (longe) { if (!mov && !luz && !Calmo && sorte.NextDouble() < .2) laser = 2.5 + sorte.NextDouble() * 2; if (!mov) { atacou = false; espera = sorte.NextDouble() < .6 ? 3.5 + sorte.NextDouble() * 3 : 99; } Mudar(Vel > (Acao == Acao.Correndo ? 230 : 280) * e ? Acao.Correndo : Acao.Andando); parado = 0; }
+        else if (mov && caca) Bater(2, false);     // pegou a luzinha: dois tapas rápidos no chão
+        else if (Acao == Acao.Patada)
+        {
+            if (T > dur && tapas > 1) { tapas--; Mao = 1 - Mao; T = 0; dur = .19; }
+            else if (T > dur + (empe ? .3 : .04)) Mudar(Acao.Sentado);
+        }
         else if (Acao == Acao.Bocejo) { if (T > 1.7) Mudar(Acao.Dormindo); }
-        else { Mudar(Acao.Sentado); parado += dt; if (parado > espera && !atacou && !Calmo) Mudar(Acao.Tocaia); else if (parado > 9) { Mudar(Acao.Bocejo); parado = 0; } }
-        mov = Acao == Acao.Andando || Acao == Acao.Correndo;
-
-        // Freia antes de chegar: a velocidade cai com a distância que falta.
-        double alvoV = mov && !freia ? Math.Min(1300 * e, Math.Sqrt(2 * 1500 * e * d) * .8 + 12 * e) : 0;
-        double ux = d > 0 ? dx / d : 0, uy = d > 0 ? dy / d : 0, ex = ux * alvoV - vx, ey = uy * alvoV - vy, falta = Math.Sqrt(ex * ex + ey * ey);
-        double forca = (vx * ux + vy * uy >= Vel * .9 && alvoV > Vel ? 1700 : 5000) * e * dt, parte = falta > forca ? forca / falta : 1;
-        if (mov) { vx += ex * parte; vy += ey * parte; } else if (Acao == Acao.Tonto) { vx *= Math.Exp(-dt * 6); vy *= Math.Exp(-dt * 6); } else vx = vy = 0;   // tonto, ele escorrega até parar
-        Vel = Math.Sqrt(vx * vx + vy * vy);
-        if (d > 0 && Vel < 150 * e && Vel * dt >= d && vx * ux + vy * uy > Vel * .9) { X += dx; Y += dy; } else { X += vx * dt; Y += vy * dt; }
-        Prender(ref X, ref Y, e); Pulo = Acao == Acao.Bote ? Math.Sin(Math.PI * Lim(T / .38, 0, 1)) * 34 : 0;
+        else { Mudar(Acao.Sentado); parado += dt; if (parado > espera && !atacou && !Calmo && !luz) Mudar(Acao.Tocaia); else if (parado > 9) { Mudar(Acao.Bocejo); parado = 0; } }
+        bool caixa = Acao == Acao.Caixa, cava = caixa && (Etapa == 1 || Etapa == 3), faz = caixa && Etapa == 2, passeia = caixa && (Etapa == 0 || Etapa == 4) && vx != 0;
+        mov = Acao == Acao.Andando || Acao == Acao.Correndo; if (Acao != Acao.Patada) empe = false;
 
         // Para que lado o corpo aponta. Parado, ele fica de três quartos, virado para o lado do mouse.
         double alvoG = Giro;
-        if (Acao == Acao.Tocaia || Acao == Acao.Bote) alvoG = (lado > 0 ? .3 : Math.PI - .3) + (Acao == Acao.Tocaia && T > .5 ? .5 * Math.Sin(T * 22) : 0);
+        if (caixa) { bool dir = CaixaLado > 0 == Etapa < 3; double a = passeia ? .15 : .5; alvoG = dir ? a : Math.PI - a; }
+        else if (Acao == Acao.Tocaia || Acao == Acao.Bote) alvoG = (lado > 0 ? .3 : Math.PI - .3) + (Acao == Acao.Tocaia && T > .5 ? .5 * Math.Sin(T * 22) : 0);
         else if (Acao == Acao.Tonto) alvoG = Math.PI / 2 + .5 * Math.Sin(T * 5);
         else if (!mov) alvoG = lado > 0 ? .95 : Math.PI - .95; else if (d > 8 * e && !freia) alvoG = Math.Atan2(dy, dx);
         double vira = Volta(alvoG - Giro);
-        // Meia-volta: sempre pela frente, mostrando o rosto. Sem esta regra, ele hesitava entre os dois lados.
-        if (Math.Abs(vira) > 2.4 && Math.Sin(Giro + vira / 2) < 0) vira -= Math.Sign(vira) * 2 * Math.PI;
-        Giro = Volta(Giro + Lim(vira * Perto(dt, mov ? 11 : 7), -16 * dt, 16 * dt));
+        // Meia-volta: pela frente, mostrando o rosto. O lado escolhido vale até o fim: escolher de novo a cada quadro fazia ele tremer com o mouse logo acima.
+        if (Math.Abs(vira) < (sentido != 0 ? 2.1 : 2.4)) sentido = 0;
+        else { int s = Math.Sign(vira); if (sentido == 0) sentido = Math.Sin(Giro + vira / 2) < 0 ? -s : s; if (s != sentido) vira += sentido * 2 * Math.PI; }
+        // O giro ganha e perde velocidade aos poucos. Correndo muito, a curva é mais aberta.
+        double maxW = mov ? Math.Min(luz ? 16 : 10, (luz ? 16000 : 6500) * e / Math.Max(Vel, 1)) : 10;
+        giroV += (Lim(vira * (mov ? luz ? 18 : 12 : 8), -maxW, maxW) - giroV) * Perto(dt, luz || Acao == Acao.Tocaia ? 60 : 22); Giro = Volta(Giro + giroV * dt);
+
+        // Freia antes de chegar: a velocidade cai com a distância que falta.
+        double alvoV = mov && !freia ? luz ? Math.Min(1800 * e, Math.Sqrt(2 * 4200 * e * d) * .8 + 60 * e) : Math.Min(1300 * e, Math.Sqrt(2 * 1500 * e * d) * .8 + 12 * e) : 0;
+        if (caixa) { }
+        else if (mov)
+        {
+            // Ele anda para onde o corpo aponta: a troca de direção vira uma curva, mais devagar no meio dela. Bem perto do alvo, vai direto até ele.
+            double reto = Math.Atan2(dy, dx), falta = Volta(reto - Giro), curva = Suave((d - 8 * e) / (40 * e)), rumoV = freia ? Giro : reto - falta * curva, quer = alvoV * Math.Max(.3, Math.Cos(falta * curva));
+            double ex = quer * Math.Cos(rumoV) - vx, ey = quer * Math.Sin(rumoV) - vy, dif = Math.Sqrt(ex * ex + ey * ey), forca = (quer > Vel ? luz ? 4200 : 1700 : luz ? 9000 : 5000) * e * dt, parte = dif > forca ? forca / dif : 1;
+            vx += ex * parte; vy += ey * parte; Vel = Math.Sqrt(vx * vx + vy * vy);
+        }
+        else { double f = Acao == Acao.Tonto ? Math.Exp(-dt * 6) : 0; vx *= f; vy *= f; Vel = Math.Sqrt(vx * vx + vy * vy); }   // tonto, ele escorrega até parar
+        if (caixa) { } else if (d > 0 && mov && Vel < 150 * e && Vel * dt >= d) { X += dx; Y += dy; } else { X += vx * dt; Y += vy * dt; }
+        Prender(ref X, ref Y, e); Pulo = Acao == Acao.Bote ? Math.Sin(Math.PI * Lim(T / .38, 0, 1)) * 34 : 0;
+        // Ele passa por cima da beira com um pulinho e fica no nível da areia.
+        if (caixa) { double b = Math.Abs(X - CaixaX) / e; Pulo = b < 22 ? 5 : b < 60 ? 5 * (60 - b) / 38 + 12 * Math.Sin(Math.PI * (60 - b) / 38) : 0; mov = passeia; }
 
         // O peso de cada pose anda até o alvo. Correr e andar se misturam conforme a velocidade.
         double vr = Vel / e, r = Suave((vr - 170) / 200), m = Suave(vr / 45), soma = 0;
-        alvo[1] = mov ? 1 - m : 0; alvo[2] = mov ? m * (1 - r) : 0; alvo[3] = mov ? m * r : 0;
+        alvo[1] = mov ? 1 - m : cava ? 1 : 0; alvo[2] = mov ? m * (1 - r) : 0; alvo[3] = mov ? m * r : 0;
         alvo[4] = Acao == Acao.Dormindo ? 1 : 0; alvo[5] = Acao == Acao.Acordando && T < .62 || Acao == Acao.Bote && T >= .38 ? 1 : 0;
-        alvo[6] = Acao == Acao.Tocaia ? 1 : 0; alvo[7] = Acao == Acao.Bote && T < .38 ? 1 : 0;
-        alvo[0] = mov || alvo[4] + alvo[5] + alvo[6] + alvo[7] > 0 ? 0 : 1;
+        alvo[6] = Acao == Acao.Tocaia ? 1 : 0; alvo[7] = Acao == Acao.Bote && T < .38 ? 1 : 0; alvo[8] = empe ? 1 : 0; alvo[9] = faz ? 1 : 0;
+        alvo[0] = mov || alvo[1] + alvo[9] + alvo[4] + alvo[5] + alvo[6] + alvo[7] + alvo[8] > 0 ? 0 : 1;
         double k = Perto(dt, Acao == Acao.Dormindo ? 5 : Acao == Acao.Bote ? 20 : 12);
-        for (int i = 0; i < 8; i++) { pesos[i] += (alvo[i] - pesos[i]) * k; soma += pesos[i]; }
+        for (int i = 0; i < 10; i++) { pesos[i] += (alvo[i] - pesos[i]) * k; soma += pesos[i]; }
         // O passo acompanha o chão que ele anda.
         fase = (fase + dt * Math.Min(3.4, vr / (34 + 56 * r))) % 1;
         Passada(poses[2], fase, false); Passada(poses[3], fase, true);
-        for (int j = 0; j < N; j++) { double v = 0; for (int i = 0; i < 8; i++) v += poses[i][j] * pesos[i]; P[j] = v / soma; }
+        for (int j = 0; j < N; j++) { double v = 0; for (int i = 0; i < 10; i++) v += poses[i][j] * pesos[i]; P[j] = v / soma; }
+        if (faz && T > .5 && T < 2.6) { double f = .45 * Math.Sin(T * 42); P[1] += f; }     // a força: só o quadril treme, o rosto fica parado
 
         // A cabeça segue o mouse, mesmo numa mexida pequena.
         double hx = mx - X, hz = Y - 48 * e - my, dorme = pesos[4] / soma, kc = Perto(dt, 11);
         double rumoC = Math.Atan2(80 * e, hx), sobe = Math.Atan2(hz, Math.Sqrt(hx * hx + 6400 * e * e)) * .75;
+        // Na caixinha: cavando, ele olha para a areia; fazendo, fica parado, olhando para cima, com cara de bocó.
+        if (cava) { rumoC = Giro; sobe = -.55; } else if (faz) { rumoC = Math.PI / 2; sobe = .32; } else if (passeia) { rumoC = Giro; sobe = 0; }
+        Boco += ((faz && T > .4 ? 1 : 0) - Boco) * Perto(dt, 10);
         // Tonto, a cabeça roda. Com carinho, ela sobe.
         if (Acao == Acao.Tonto) { rumoC = Giro + .5 * Math.Cos(T * 7); sobe = .3 * Math.Sin(T * 7); }
         Amor += ((amado ? 1 : 0) - Amor) * Perto(dt, 6); Zonzo += ((Acao == Acao.Tonto ? 1 : 0) - Zonzo) * Perto(dt, 12); sobe += (.35 + .1 * Math.Sin(Tempo * 5)) * Amor;
@@ -207,14 +285,15 @@ public class Cerebro
 
         double boceja = Acao == Acao.Bocejo ? Suave(T / .45) * Suave((1.6 - T) / .4) : 0;
         Boca += (boceja - Boca) * Perto(dt, 16);
-        Pata = Acao == Acao.Patada ? Math.Sin(Math.PI * Lim(T / .46, 0, 1)) : Pata * Math.Exp(-dt * 16);
+        if (cava) { double n = T / .17; Pata = T > .25 ? Math.Sin(Math.PI * (n % 1)) : 0; Mao = (int)n % 2; Alto = .22; }
+        else Pata = Acao == Acao.Patada ? Math.Sin(Math.PI * Lim(T / dur, 0, 1)) : Pata * Math.Exp(-dt * 16);
         pisca -= dt; if (pisca < -.13) pisca = 2.5 + sorte.NextDouble() * 4;
         // De vez em quando, o siamês fica vesgo por um segundo e meio. Os outros não usam este número.
         envesga -= dt; if (envesga < -1.5) envesga = 5 + sorte.NextDouble() * 6;
         Vesgo += ((envesga < 0 ? 1 : 0) - Vesgo) * Perto(dt, 9);
-        bool fechado = Acao == Acao.Dormindo || Acao == Acao.Acordando && T < .6 || boceja > .5 || Amor > .5 || pisca < 0 && Zonzo < .5;
+        bool fechado = Acao == Acao.Dormindo || Acao == Acao.Acordando && T < .6 || boceja > .5 || Amor > .5 || pisca < 0 && Zonzo < .5 && !faz;
         Olho += ((fechado ? 0 : 1) - Olho) * Perto(dt, 22);
-        double pup = Acao == Acao.Patada || Acao == Acao.Tocaia || Acao == Acao.Bote || r > .5 && mov ? 1 : mov ? .6 : d < 60 * e && parado < .8 ? .55 : .22;
+        double pup = faz ? .3 : Acao == Acao.Patada || Acao == Acao.Tocaia || Acao == Acao.Bote || luz || r > .5 && mov ? 1 : mov ? .6 : d < 60 * e && parado < .8 ? .55 : .22;
         Pupila += (pup - Pupila) * Perto(dt, 7);
     }
 }
@@ -287,12 +366,12 @@ public static class Desenho
             for (int i = 0; i < 4; i++)
             {
                 int k = 6 + i * 3, s = i % 2 == 1 ? -1 : 1; bool frente = i < 2; double f = p[k], ps = p[k + 1], u = p[k + 2] + 4.5;
-                if (c.Pata > .01 && i == (cg > 0 ? 1 : 0)) { f += 20 * c.Pata; u += 34 * c.Pata; ps += s * 17 * c.Pata; }
+                if (c.Pata > .01 && i == c.Mao) { double em = c.EmPeso; f += (20 + 8 * em) * c.Pata; u += (34 * c.Alto * (1 - em) + 12 * em) * c.Pata; ps += s * (17 * c.Alto * (1 - em) - 4 * em) * c.Pata; }
                 double bf = frente ? p[2] : p[0], bu = (frente ? p[3] : p[1]) - 2, bs = s * (frente ? 5.5 : 6.5 + 2.5 * senta), df = f - bf, du = u - bu, dd = Math.Sqrt(df * df + du * du);
                 double dobra = Math.Sqrt(Math.Max(0, 729 - dd * dd)) * .3 * (frente ? -1 : 1), v = dd > 0 ? dd : 1;
                 PointF jo = T((bf + f) / 2 - du / v * dobra, (bs + ps) / 2, Math.Max(5, (bu + u) / 2 + df / v * dobra)), a = T(bf, bs, bu), b = T(f, ps, u);
                 double ra = frente ? 7.5 : 9.5 + 2.5 * senta, rj = frente ? 6 : 7;
-                var dedo = T(f + 3, ps, u); var w = new Membro { Frente = frente, Pata = new Forma(ln), Alto = new PointF((jo.X + b.X * 1.6f) / 2.6f, (jo.Y + b.Y * 1.6f) / 2.6f), Pe = b, Dedo = dedo, Ombro = new PointF(a.X, a.Y - 1), Raio = ra + 1.2, Fundo = (bf - (p[0] + p[2]) / 2) * sg * .6 + bs * cg };
+                var dedo = T(f + 3, ps, u); var w = new Membro { Frente = frente, Pata = new Forma(ln), Alto = new PointF((jo.X + b.X * 1.6f) / 2.6f, (jo.Y + b.Y * 1.6f) / 2.6f), Pe = b, Dedo = dedo, Ombro = new PointF(a.X, a.Y - 1), Junta = jo, Lado = i, Raio = ra + 1.2, Fundo = (bf - (p[0] + p[2]) / 2) * sg * .6 + bs * cg };
                 Bola(w.Pata, a, ra); Liga(w.Pata, a, ra, jo, rj); Liga(w.Pata, jo, rj, b, 5); Liga(w.Pata, b, 5, dedo, 5); patas.Add(w);
             }
             patas.Sort((a, b) => a.Fundo.CompareTo(b.Fundo));
@@ -315,10 +394,12 @@ public static class Desenho
             var centro = T(hf, 0, hu);
             Func<double, double, double, PointF> H = (a, b, d) => { var w = D(a, b, d); return new PointF(centro.X + w.X, centro.Y + w.Y); };
             Liga(P, t, rt, H(-2, 0, -4), 11); Bola(C, H(0, 0, 1), 18.5); Bola(C, H(3, 6, -3), 14.5); Liga(C, H(3, 6, -3), 14.5, H(3, -6, -3), 14.5); Bola(C, H(14, 0, -7), 7);
+            // As duas orelhas ficam quase na mesma altura, mesmo de lado. A perspectiva inteira deixava uma bem mais alta que a outra.
+            Func<double, double, double, PointF> Or = (a, b, d) => { var w = H(a, b, d); w.Y -= (float)(.4 * b * ch * CS); return w; };
             for (int l = -1; l <= 1; l += 2)
             {
                 // Orelha: quatro triângulos até a ponta, para aparecer de qualquer lado.
-                PointF po = H(-1, l * 15.5, 29.5), A = H(1, l * 2, 16.5), B = H(1, l * 18, 4), G = H(-10, l * 10, 9), E = H(9, l * 10, 11);
+                PointF po = Or(-1, l * 15.5, 29.5), A = Or(1, l * 2, 16.5), B = Or(1, l * 18, 4), G = Or(-10, l * 10, 9), E = Or(9, l * 10, 11);
                 Ponta(C, A, po, B); Ponta(C, G, po, E); Ponta(C, A, po, G); Ponta(C, B, po, G);
                 Poli(pontas, A, po, B); Poli(pontas, G, po, E); Poli(pontas, A, po, G); Poli(pontas, B, po, G);
             }
@@ -327,6 +408,7 @@ public static class Desenho
 
             var pecas = Vestir(c, p, resp, T, H, (f, s, u) => Vis(f * sg + s * cg, u), R, ln, 6 * Cerebro.Suave((.45 - .45 * Vis(ch, 0) - .9 * Vis(Uy, Uz)) / .7));
 
+            Areia(g, c, x, y, e, pelo.Traco, false);
             var guarda = g.Save(); g.SmoothingMode = SmoothingMode.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.Half; g.TranslateTransform(x, y - (float)c.Pulo * e); g.ScaleTransform(e, e);
             double vista = Vis(Fy, Fz); bool costas = Vis(sg, 0) < -.3;
             // Um disco preso na cabeça: a é o giro, b a altura, em radianos. faz desenha com o centro em 0,0.
@@ -350,6 +432,17 @@ public static class Desenho
                 if (!pelo.Pe.IsEmpty) mancha(pelo.Pe, m => { Tubo(m, w.Alto, 5.3, w.Pe, 5); Tubo(m, w.Pe, 5, w.Dedo, 5); });
                 // Perto do ombro, a pata se junta ao corpo sem risco.
                 if (ln && cor == pelo.Cor) dentroDe(P.Cheia, () => Oval(g, cor, w.Ombro.X, w.Ombro.Y, w.Raio, w.Raio));
+                // As marcas da pata: listras em volta dela, ou uma mancha na coxa de um lado e no ombro do outro. Elas aparecem em qualquer pose.
+                if (pelo.Listras || pelo.Manchas && (w.Lado == 1 || w.Lado == 2)) dentroDe(w.Pata.Cheia, () => mancha(pelo.Marca, m =>
+                {
+                    float ox = w.Ombro.X, oy = w.Ombro.Y + 1, qx = w.Junta.X - ox, qy = w.Junta.Y - oy; double n = Math.Max(.01, Math.Sqrt(qx * qx + qy * qy));
+                    if (pelo.Manchas) { Circulo(m, new PointF(ox + qx / 3, oy + qy / 3), (w.Raio - 1.2) * .72); return; }
+                    foreach (double z in Faixas)
+                    {
+                        double x0 = ox + qx * z, y0 = oy + qy * z, px = -qy / n * 14, py = qx / n * 14, gx = qx / n * 1.4, gy = qy / n * 1.4;
+                        Poli(m, new PointF((float)(x0 + px - gx), (float)(y0 + py - gy)), new PointF((float)(x0 + px + gx), (float)(y0 + py + gy)), new PointF((float)(x0 - px + gx), (float)(y0 - py + gy)), new PointF((float)(x0 - px - gx), (float)(y0 - py - gy)));
+                    }
+                }));
                 if (manga != null) dentroDe(manga.Cheia, () => Oval(g, manga.Cor, w.Ombro.X, w.Ombro.Y, w.Raio, w.Raio));
             };
             // Marcas do tronco: pontos na superfície, de cima para os lados. Só as que olham para quem vê.
@@ -361,7 +454,7 @@ public static class Desenho
                     double b = Math.Cos(a), n = Math.Sin(a), rr = 12.5 + 2 * k; if (Vis(-au * b * sg + n * cg, af * b) < 0) return;
                     Circulo(m, T(xf + df * k - au * b * rr, n * rr, xu + du * k + af * b * rr), raio);
                 };
-                if (pelo.Listras) foreach (double k in Listras) for (int i = -5; i <= 5; i++) lugar(k, Math.PI + i * .24, 2.5 - Math.Abs(i) * .22);
+                if (pelo.Listras) foreach (double k in Listras) for (int i = -8; i <= 8; i++) lugar(k, Math.PI + i * .24, 2.6 - Math.Abs(i) * .17);
                 if (pelo.Manchas) { lugar(.5, Math.PI - .5, 7); lugar(.95, Math.PI - 1.15, 4.6); lugar(.7, Math.PI + .8, 5.6); }
             });
             Action pintaCabeca = () =>
@@ -372,7 +465,7 @@ public static class Desenho
                 if (vista > .05) dentroDe(pontas, () =>
                 {
                     using (var b = new SolidBrush(Color.FromArgb((int)(255 * Cerebro.Suave(vista * 3)), pelo.Dentro)))
-                        for (int l = -1; l <= 1; l += 2) g.FillPolygon(b, new[] { H(5, l * 6, 16.5), H(1, l * 14.6, 26), H(5, l * 15.3, 10) });
+                        for (int l = -1; l <= 1; l += 2) g.FillPolygon(b, new[] { Or(5, l * 6, 16.5), Or(1, l * 14.6, 26), Or(5, l * 15.3, 10) });
                 });
                 var o = H(0, 0, 1); Oval(g, pelo.Cor, o.X, o.Y, 18.3, 18.3);
                 if (!pelo.Mascara.IsEmpty || !pelo.Focinho.IsEmpty || pelo.Manchas || pelo.Listras) dentroDe(C.Cheia, () =>
@@ -396,11 +489,11 @@ public static class Desenho
                             var esp = new PointF[26]; for (int k = 0; k < 26; k++) { double z = .4 + k * .24, an = k * .52 - c.Tempo * 9; esp[k] = new PointF((float)(Math.Cos(an) * z), (float)(Math.Sin(an) * z)); }
                             using (var f = Redonda(Pupila.Color, 1.5f)) g.DrawLines(f, esp); return;
                         }
-                        double ve = pelo.Vesgo ? c.Vesgo : 0, desce = pelo.Tedio ? 2 : ve * 1.2, px = -l * (.6 + 3.3 * ve);
-                        Oval(g, Pupila, px, -desce * ab, Math.Min((1.5 + 3.9 * c.Pupila) * (ln ? 1.12 : 1) + (ln ? .8 : 0), 7.4 - 3.9 * ve), Math.Min(4.6 + c.Pupila - ve, 7.6 - desce) * ab);
-                        Oval(g, Brushes.White, px + 1.2, (2.4 - desce * 1.6) * ab, 1.25, 1.25);
+                        double ve = pelo.Vesgo ? c.Vesgo : 0, desce = pelo.Tedio ? 2 : ve * 1.2, bc = c.Boco, px = -l * (.6 + 3.3 * ve), dy = 2.7 * bc;
+                        Oval(g, Pupila, px, (-desce + dy) * ab, Math.Min((1.5 + 3.9 * c.Pupila) * (ln ? 1.12 : 1) + (ln ? .8 : 0), 7.4 - 3.9 * ve), Math.Min(4.6 + c.Pupila - ve, 7.6 - Math.Max(desce, Math.Abs(dy))) * ab);
+                        Oval(g, Brushes.White, px + 1.2, (2.4 - desce * 1.6 + dy) * ab, 1.25, 1.25);
                         // Cara de tédio: a pálpebra cobre a metade de cima. Ela abre quando ele caça.
-                        double alto = .8 + 5 * Math.Max(0, Math.Min(1, c.Pupila * 1.6 - .6)), ry = 7.8 * ab;
+                        double alto = .8 + 5 * Math.Max(bc, Math.Min(1, c.Pupila * 1.6 - .6)), ry = 7.8 * ab;
                         if (pelo.Tedio && alto < ry)
                         {
                             double a0 = Math.Asin(alto / ry); var q0 = new PointF[13]; for (int i = 0; i < 13; i++) { double a = a0 + (Math.PI - 2 * a0) * i / 12; q0[i] = new PointF((float)(7.4 * Math.Cos(a)), (float)(ry * Math.Sin(a))); }
@@ -443,8 +536,48 @@ public static class Desenho
             veste(3); if (saia != "") foreach (var z in patas) if (z.Fundo >= 0 && z.Frente) pintaPata(z, pelo.Cor, saia == "vestido" ? pecas[0] : null);
             veste(0); if (!costas) pintaCabeca(); veste(1); Soltos(g, c, H(0, 0, 0));
             foreach (var z in patas) z.Pata.Dispose(); foreach (var z in pecas) if (z != R) z.Dispose();
-            g.Restore(guarda);
+            g.Restore(guarda); Areia(g, c, x, y, e, pelo.Traco, true);
         }
+    }
+    // A caixinha: o fundo e a areia ficam atrás dele; a parede da frente e a areia que voa, na frente.
+    static Color Cor(int x) { return Color.FromArgb(255, Color.FromArgb(x)); }
+    static readonly Color CorAreia = Cor(0xecd9ab), CorAreia2 = Cor(0xd3b97f);
+    static void Chapa(Graphics g, Color cor, params float[] v)
+    {
+        var q = new PointF[v.Length / 2]; for (int i = 0; i < q.Length; i++) q[i] = new PointF(v[2 * i], v[2 * i + 1]); using (var b = new SolidBrush(cor)) g.FillPolygon(b, q);
+    }
+    static void Areia(Graphics g, Cerebro c, float x, float y, float e, Color traco, bool frente)
+    {
+        if (c.Caixa <= 0) return;
+        // A janela anda de pixel em pixel. O arredondamento aqui é o mesmo dela: assim, a caixinha não treme enquanto ele anda.
+        float k = (float)(e * Cerebro.Suave(c.Caixa) * (1 + .1 * Math.Sin(Math.PI * c.Caixa))); if (k < .01) return;
+        var guarda = g.Save(); g.SmoothingMode = SmoothingMode.AntiAlias; g.PixelOffsetMode = PixelOffsetMode.Half; g.TranslateTransform(x + (float)((c.CaixaX - Math.Round(c.X)) * e / c.Escala), y); g.ScaleTransform(k, k);
+        double ox = -c.CaixaLado * 32, n = c.Feito, co = c.Coberto;
+        if (!frente)
+        {
+            using (var f = new Pen(traco, 3.6f) { LineJoin = LineJoin.Round }) g.DrawPolygon(f, new[] { new PointF(-43, -21), new PointF(43, -21), new PointF(45, -3), new PointF(39, 8), new PointF(-39, 8), new PointF(-45, -3) });
+            Chapa(g, Cor(0x2f78b7), -43, -21, 43, -21, 45, -3, 39, 8, -39, 8, -45, -3); Chapa(g, CorAreia, -40, -15.5f, 40, -15.5f, 42, 0, -42, 0);
+            for (int i = 0; i < 14; i++) Oval(g, CorAreia2, -36 + i * 5.6, -12.5 + i * 7 % 9, 1, .7);
+            if (!c.Coco) { if (n > 0) Oval(g, Cor(0xe8c22e), ox, -7.5, 9.5 * Math.Sqrt(n), 4 * Math.Sqrt(n)); }
+            else for (int i = 0; i < 3; i++)
+            {
+                // Três bolinhas, uma de cada vez. Cada uma cai e fica empilhada.
+                double q = Math.Min(1, (n - i * .32) / .14); if (q <= 0) continue; double wx = ox + (i == 0 ? -3.6 : i == 1 ? 3.2 : -.2), by = -22 + ((i == 0 ? -7.6 : i == 1 ? -7.2 : -12) + 22) * q * q;
+                Oval(g, Cor(0x4a2b18), wx, by, 5, 4.2); Oval(g, Cor(0x80502f), wx, by, 3.9, 3.1); Oval(g, Cor(0xb98556), wx - 1.2, by - 1.2, 1.1, .7);
+            }
+            if (co > 0) { Oval(g, CorAreia2, ox, -8.5, 12.5 * co, 7.2 * co); Oval(g, CorAreia, ox, -9.3, 11.5 * co, 6.4 * co); }
+        }
+        else
+        {
+            Chapa(g, Cor(0x5aa9e6), -44.5f, -3, 44.5f, -3, 38.5f, 7.5f, -38.5f, 7.5f); using (var f = Redonda(Cor(0xa9d6f7), 2)) g.DrawLine(f, -43.5f, -2.6f, 43.5f, -2.6f);
+            // A areia que voa quando ele cava e quando cobre.
+            if (c.Acao == Acao.Caixa && (c.Etapa == 1 || c.Etapa == 3) && c.T > .3) for (int i = 0; i < 7; i++)
+            {
+                double f = (c.T * 2.3 + i / 7.0) % 1, s = c.Etapa == 1 ? -c.CaixaLado : c.CaixaLado, gx = s * (24 + (i % 3 * 5 + 5) * f), gy = -8 - (22 + i % 4 * 5) * 4 * f * (1 - f);
+                Oval(g, TintaRisco, gx, gy, 2.2, 2); Oval(g, CorAreia, gx, gy, 1.5, 1.3);
+            }
+        }
+        g.Restore(guarda);
     }
     // Corações do carinho e estrelas da tontura, em volta da cabeça.
     static void Soltos(Graphics g, Cerebro c, PointF t)
@@ -466,8 +599,8 @@ public static class Desenho
         int a = (int)(255 * Math.Max(0, Math.Min(1, alfa)));
         using (var f = new Pen(Color.FromArgb(a, TintaRisco.Color), 2) { LineJoin = LineJoin.Round }) g.DrawPath(f, p); using (var b = new SolidBrush(Color.FromArgb(a, cor))) g.FillPath(b, p);
     }
-    class Membro { public bool Frente; public Forma Pata; public PointF Alto, Pe, Dedo, Ombro; public double Raio, Fundo; }
-    static readonly double[] Listras = { .22, .55, .9 };
+    class Membro { public bool Frente; public Forma Pata; public PointF Alto, Pe, Dedo, Ombro, Junta; public int Lado; public double Raio, Fundo; }
+    static readonly double[] Listras = { .22, .55, .9 }, Faixas = { .5, .95 };
     static void Tubo(GraphicsPath m, PointF a, double ra, PointF b, double rb)
     {
         Circulo(m, a, ra); Circulo(m, b, rb); double dx = b.X - a.X, dy = b.Y - a.Y, d = Math.Sqrt(dx * dx + dy * dy); if (d > Math.Abs(ra - rb) + .01) Faixa(m, a, ra, b, rb, Math.Atan2(dy, dx), Math.Acos((ra - rb) / d));

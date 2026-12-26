@@ -27,7 +27,9 @@ Para remover, feche o gatinho e apague a pasta.
 
 ## Brincar
 
-- **Clique** perto dele: ele dá um tapinha.
+- **Clique** perto dele: ele dá um tapinha. Com vários cliques seguidos, ele fica em pé e dá vários.
+- **Mexa o mouse**: às vezes ele persegue a seta como se fosse um laser.
+- **Deixe ele dormir**: depois de um tempo, ele acorda e vai à caixinha de areia.
 - **Pare o mouse** por uns segundos: às vezes ele prepara um ataque e pula em cima.
 - **Gire o mouse** rápido em volta dele: ele fica tonto.
 - **Passe o mouse devagar** em cima dele: ele ganha carinho.
