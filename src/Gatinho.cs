@@ -1,5 +1,6 @@
 // O gatinho que segue o mouse: uma janela transparente por cima da tela, que deixa todo clique passar.
 // Só lê a posição do mouse e se um botão está apertado. Não lê teclado. Usa a rede só para ver se há versão nova, ao abrir e uma vez por dia (classe Versao).
+// Na primeira vez, abre a página de boas-vindas no navegador.
 // Grava um arquivo só, o gatinho.txt, ao lado do programa: onde aparece, em quais programas, qual gatinho, o tamanho e o que ele veste.
 using System;
 using System.Drawing;
@@ -12,7 +13,8 @@ using System.Windows.Forms;
 // A versão nova: pergunta à página do GitHub qual é a última. Não manda nenhum dado do usuário e não baixa nada sozinho.
 public static class Versao
 {
-    public const string Atual = "1.3", Pagina = "https://github.com/MuriloNM/gatinho-mouse/releases/latest";
+    public const string Atual = "1.4", Pagina = "https://github.com/MuriloNM/gatinho-mouse/releases/latest", BoasVindas = "https://murilonm.github.io/gatinho-mouse/?instalado";
+    public static void Abrir(string pagina) { try { System.Diagnostics.Process.Start(pagina); } catch (Exception) { } }     // no navegador do usuário
     // Compara dois números de versão. Texto estranho não é versão nova.
     public static string MaisNova(string endereco, string atual)
     {
@@ -74,6 +76,7 @@ class Janela : Form
     readonly System.Collections.Generic.List<string> lugares = new System.Collections.Generic.List<string> { "claude" };
     IntPtr dentro;                     // no modo "so", a janela em que ele está
     bool apertado, escondido, pausado;
+    bool recebido;                     // a página de boas-vindas já abriu uma vez
     string nova;                       // a versão nova, se há uma
     volatile int ritmo = 1; volatile bool acabou;
 
@@ -100,6 +103,7 @@ class Janela : Form
         var lista = new ToolStripMenuItem("Programas da lista"); lista.DropDownItems.Add("..."); lista.DropDownOpening += delegate { ListarProgramas(lista); }; menu.Items.Add(lista);
         Escolha(menu, "Tamanho", tamanho.ToString(Ponto), x => tamanho = double.Parse(x, Ponto), "0.6", "Pequeno", "0.85", "Médio", "1.25", "Grande");
         menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add("Como brincar", null, delegate { Versao.Abrir(Versao.BoasVindas); });
         menu.Items.Add("Fechar", null, delegate { Close(); });
         bandeja.ContextMenuStrip = menu; bandeja.Text = "Gatinho do mouse"; TrocarIcone(); bandeja.Visible = true;
     }
@@ -129,6 +133,7 @@ class Janela : Form
             var k = x.Split('='); if (k.Length != 2) continue; string q = k[1].Trim(); double n;
             switch (k[0].Trim())
             {
+                case "boasvindas": recebido = q == "sim"; break;
                 case "onde": if (q == "so" || q == "menos" || q == "tudo") onde = q; break;
                 case "programas": lugares.Clear(); foreach (var y in q.Split(';')) if (y.Trim() != "") lugares.Add(y.Trim().ToLowerInvariant()); break;
                 case "gatinho": if (Pelo.Turma.ContainsKey(q)) gato.Veste.Gato = q; break;
@@ -140,11 +145,11 @@ class Janela : Form
             }
         }
     }
-    void Guardar()
+    bool Guardar()
     {
         var v = gato.Veste;
-        try { System.IO.File.WriteAllLines(Arquivo, new[] { "onde=" + onde, "programas=" + string.Join(";", lugares.ToArray()), "gatinho=" + v.Gato, "tamanho=" + tamanho.ToString(Ponto), "pescoco=" + v.Pescoco, "cabeca=" + v.Cabeca, "corpo=" + v.Corpo, "cor=" + v.Cor }); }
-        catch (Exception) { }   // sem permissão na pasta: a escolha vale só até fechar
+        try { System.IO.File.WriteAllLines(Arquivo, new[] { "boasvindas=" + (recebido ? "sim" : "nao"), "onde=" + onde, "programas=" + string.Join(";", lugares.ToArray()), "gatinho=" + v.Gato, "tamanho=" + tamanho.ToString(Ponto), "pescoco=" + v.Pescoco, "cabeca=" + v.Cabeca, "corpo=" + v.Corpo, "cor=" + v.Cor }); return true; }
+        catch (Exception) { return false; }   // sem permissão na pasta: a escolha vale só até fechar
     }
 
     void TrocarIcone() { var velho = bandeja.Icon; bandeja.Icon = Icone(gato.Veste.Gato, nova != null); if (velho != null) velho.Dispose(); }
@@ -174,7 +179,9 @@ class Janela : Form
             return c;
         }
     }
-    protected override void OnShown(EventArgs e) { base.OnShown(e); ultimo = cronometro.Elapsed.TotalSeconds; 
+    protected override void OnShown(EventArgs e) { base.OnShown(e); ultimo = cronometro.Elapsed.TotalSeconds;
+        // Na primeira vez, a página de boas-vindas. Se não dá para gravar que ela já abriu, ela não abre: senão, abriria toda vez.
+        if (!recebido) { recebido = true; if (Guardar()) Versao.Abrir(Versao.BoasVindas); }
         // Andando, ele acompanha as atualizações do monitor. Parado, basta um ritmo menor.
         var t = new Thread(delegate()
         {
@@ -205,7 +212,7 @@ class Janela : Form
         var menu = bandeja.ContextMenuStrip; if (nova != null) menu.Items.RemoveAt(0);
         nova = n; gato.Avisar = 7; TrocarIcone();
         var item = new ToolStripMenuItem("Baixar a versão " + n); item.Font = new Font(item.Font, FontStyle.Bold);
-        item.Click += delegate { try { System.Diagnostics.Process.Start(Versao.Pagina); } catch (Exception) { } };
+        item.Click += delegate { Versao.Abrir(Versao.Pagina); };
         menu.Items.Insert(0, item);
     }
     protected override void OnFormClosed(FormClosedEventArgs e) { acabou = true; bandeja.Visible = false; bandeja.Dispose(); Papel(0); base.OnFormClosed(e); }

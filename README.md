@@ -13,14 +13,25 @@ Um gatinho que segue o seu mouse no Windows. São cinco: Pretinho, Branco, Cinza
 O programa não tem assinatura paga. Por isso, o Windows ou o seu antivírus pode avisar ou bloquear. Só abra se você confia em quem mandou.
 Se preferir, compile você mesmo (veja abaixo).
 
+## Instalar com o Claude
+
+Cole no Claude Code (ou em outro agente que mexa no seu PC):
+
+> Instale o gatinho do mouse no meu Windows: https://github.com/MuriloNM/gatinho-mouse. Leia o arquivo AGENTS.md de lá e siga o passo a passo. No fim, abra a página de boas-vindas e me explique como mudar tudo no ícone ao lado do relógio.
+
+**Agente:** o passo a passo está em [AGENTS.md](AGENTS.md).
+
 ## Usar
+
+Na primeira vez, o gatinho abre a [página de boas-vindas](https://murilonm.github.io/gatinho-mouse/), com as roupinhas e as brincadeiras. Para rever, escolha **Como brincar** no menu dele.
+
 
 Clique com o botão direito no gatinho perto do relógio do Windows. Ali você escolhe:
 
 - **Gatinho**, **Pescoço**, **Cabeça**, **Corpo** e **Cor**: qual deles e o que ele veste.
 - **Onde aparece**: em todo lugar, só nos programas da lista ou em todos, menos os da lista.
 - **Tamanho**.
-- **Fechar**.
+- **Como brincar** e **Fechar**.
 
 Para abrir junto com o Windows, aperte `Win + R`, digite `shell:startup` e ponha ali um atalho do `gatinho.exe`.
 Para remover, feche o gatinho e apague a pasta.

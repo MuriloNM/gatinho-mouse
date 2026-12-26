@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Gatinho do mouse</title>
+<meta name="claude:search" content="Página de boas-vindas do gatinho que segue o mouse no Windows. Mostra os cinco gatinhos, deixa experimentar roupinhas, ensina as brincadeiras com o gatinho se mexendo e explica como instalar, pausar e fechar. Fundo amarelo de sol. Também chamado de desktop pet.">
+<meta name="description" content="Um gatinho que segue o seu mouse no Windows. Veja como instalar, vestir e brincar.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--sol:light-dark(#ffc83d,#2b2350);--sol2:light-dark(#ffe08f,#3a2f69);--ink:light-dark(#221a2b,#fff3d6);--casa:light-dark(#fff8e6,#1b1633);--mar:light-dark(#1f6fc4,#8cc4ff);--mar2:light-dark(#fff,#14213a);--cena:light-dark(#ffdf8a,#40346f);--fio:light-dark(#221a2b26,#fff3d62e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
+body{margin:0;background:var(--casa);color:var(--ink);font:500 17px/1.5 'Baloo 2','Segoe UI',system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(36px,5vw,68px) max(5vw,16px)}.w{max-width:1140px;margin:auto}
+h1{font-size:clamp(36px,6.4vw,52px);line-height:1.05;margin:0 0 10px;font-weight:800;text-wrap:balance}h2{font-size:clamp(27px,4vw,36px);line-height:1.1;margin:0 0 8px;font-weight:800}h3{font-size:20px;line-height:1.2;margin:12px 0 2px;font-weight:700}
+p{margin:0;max-width:62ch}canvas{display:block;width:100%}
+.topo{background:linear-gradient(var(--sol2),var(--sol));padding:clamp(28px,4vw,52px) 0 0;text-align:center}.topo .t{padding:0 max(5vw,16px)}.topo p{margin:auto;font-size:19px}
+#turma{height:clamp(230px,34vw,360px);margin-top:10px}
+a.baixar{display:inline-block;margin-top:18px;padding:13px 26px;border-radius:99px;background:var(--mar);color:var(--mar2);font-weight:700;font-size:19px;text-decoration:none}
+a{color:var(--mar)}a:focus-visible,button:focus-visible{outline:3px solid var(--mar);outline-offset:3px}
+.dois{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px 44px;align-items:center;margin-top:22px}
+#prova{height:340px;background:var(--cena);border-radius:22px}
+.linha{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}.linha b{width:100%;font-weight:700;line-height:1.2}
+button{font:inherit;min-height:44px;padding:6px 15px;border:2px solid var(--fio);border-radius:99px;background:none;color:inherit;cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--casa);border-color:var(--ink)}
+button.cor{width:44px;padding:0;border:4px solid var(--casa);box-shadow:0 0 0 2px var(--fio)}button.cor[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+.menu{background:var(--sol)}
+.barra{display:flex;align-items:center;justify-content:flex-end;gap:16px;background:#1d2433;color:#fff;border-radius:14px;padding:9px 18px;font:500 14px/1.25 'Segoe UI',system-ui,sans-serif;text-align:right}.barra canvas{width:36px;height:36px;border-radius:8px;background:#ffffff2b;outline:2px solid #ffc83d}
+ol{margin:14px 0 0;padding-left:1.3em}li{margin:6px 0;padding-left:4px}
+.jogos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px clamp(12px,2vw,22px);margin-top:24px}@media(min-width:900px){.jogos{grid-template-columns:repeat(4,minmax(0,1fr))}}.jogos canvas{height:clamp(160px,30vw,210px);background:var(--cena);border-radius:22px}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 44px;margin:22px 0 0}dt{font-weight:700;font-size:19px}dd{margin:0}
+.ins{background:var(--sol)}.pedido{background:var(--casa);border-radius:18px;padding:18px 20px;margin-top:12px}.pedido button{margin-top:12px;background:var(--ink);color:var(--casa);border-color:var(--ink)}
+.instalado .so-novo{display:none}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<header class="topo"><div class="t"><h1>Oi! O gatinho chegou.</h1><p>Ele mora na sua tela do Windows e segue o seu mouse. Mexa a seta e veja.</p><a class="baixar so-novo" href="https://github.com/MuriloNM/gatinho-mouse/releases/latest/download/gatinho.zip">Baixar o gatinho</a></div>
+<canvas id="turma" role="img" aria-label="Os cinco gatinhos sentados: pretinho, branco, cinza, laranja e siamês"></canvas></header>
+
+<section class="band"><div class="w"><h2>Escolha o seu e vista como quiser</h2><p>Experimente aqui. No programa, as mesmas escolhas ficam no menu dele.</p>
+<div class="dois"><canvas id="prova" role="img" aria-label="Gatinho com as roupinhas escolhidas"></canvas><div id="veste"></div></div></div></section>
+
+<section class="band menu"><div class="w dois" style="margin-top:0"><div><h2>Tudo fica no ícone dele</h2><p>O gatinho tem um ícone perto do relógio do Windows. Clique nele com o botão direito para abrir o menu.</p>
+<ol><li>Não achou o ícone? Clique na setinha <b>^</b> ao lado do relógio.</li><li>Quer ele sempre à vista? Arraste o ícone da setinha para a barra.</li><li>Um clique normal no ícone faz ele parar. Outro clique, e ele volta.</li></ol></div>
+<div><div class="barra" role="img" aria-label="Barra do Windows com o ícone do gatinho ao lado do relógio"><span style="font-size:19px">^</span><canvas id="icone"></canvas><span>14:30<br>26/12/2026</span></div><p style="margin-top:14px">No menu: gatinho, pescoço, cabeça, corpo, cor, onde aparece, tamanho, pausar, como brincar e fechar.</p></div></div></section>
+
+<section class="band"><div class="w"><h2>Do que ele gosta</h2><p>Faça com o mouse o que cada desenho mostra. Algumas coisas ele faz só quando tem vontade.</p><div class="jogos" id="jogos"></div></div></section>
+
+<section class="band ins so-novo" id="instalar"><div class="w"><h2>Para instalar</h2><div class="dois" style="align-items:start"><div><ol><li><a href="https://github.com/MuriloNM/gatinho-mouse/releases/latest/download/gatinho.zip">Baixe o gatinho.zip</a>.</li><li>Clique com o botão direito no arquivo e escolha <b>Extrair tudo</b>.</li><li>Abra o <b>gatinho.exe</b>. Pronto, ele aparece ao lado do mouse.</li></ol><p style="margin-top:14px">O programa não tem assinatura paga. Por isso, o Windows ou o antivírus pode avisar ou bloquear. Só abra se você confia em quem mandou.</p></div>
+<div><h3 style="margin-top:0">Ou peça ao Claude Code</h3><div class="pedido"><p id="pedido">Instale o gatinho do mouse no meu Windows: https://github.com/MuriloNM/gatinho-mouse. Leia o arquivo AGENTS.md de lá e siga o passo a passo. No fim, abra a página de boas-vindas e me explique como mudar tudo no ícone ao lado do relógio.</p><button id="copiar">Copiar o pedido</button></div></div></div></div></section>
+
+<section class="band"><div class="w"><h2>Bom saber</h2><dl>
+<div><dt>Ele atrapalha em algum programa?</dt><dd>Em "Onde aparece", escolha só alguns programas, ou todos menos alguns. Em jogo ou vídeo de tela cheia, ele se esconde.</dd></div>
+<div><dt>Abrir junto com o Windows</dt><dd>Aperte Windows + R, digite shell:startup e ponha ali um atalho do gatinho.exe.</dd></div>
+<div><dt>Versão nova</dt><dd>Ele mostra um balãozinho, e o ícone ganha um ponto azul. Baixe pelo menu e troque o gatinho.exe antigo pelo novo.</dd></div>
+<div><dt>O que ele lê</dt><dd>A posição e os botões do mouse, e os nomes dos programas abertos. Nunca o teclado. A internet é só para ver se há versão nova.</dd></div>
+<div><dt>Fechar</dt><dd>Botão direito no ícone e Fechar. Para trazer de volta, abra o gatinho.exe.</dd></div>
+<div><dt>Remover</dt><dd>Feche o gatinho e apague a pasta dele. Se você criou o atalho para abrir com o Windows, apague também.</dd></div></dl>
+<p style="margin-top:28px">O código fica aberto no <a href="https://github.com/MuriloNM/gatinho-mouse">GitHub</a>.</p></div></section>
+<script id="gato3d">
+// O pretinho em 3D: um esqueleto de poucas peças, desenhado na hora. Sem imagem, sem vídeo, sem biblioteca.
+// Eixos do gato: f para a frente, s para o lado, u para cima, com o chão em u = 0. Uns 88 de altura sentado.
+// Mundo: X para a direita da tela, Y para quem olha, Z para cima. A câmera olha um pouco de cima.
+(() => {
+const CAM = .38, CS = Math.sin(CAM), CC = Math.cos(CAM), PI = Math.PI;
+const lim = (v, a, b) => v < a ? a : v > b ? b : v, suave = x => (x = lim(x, 0, 1), x * x * (3 - 2 * x)), volta = a => Math.atan2(Math.sin(a), Math.cos(a));
+
+// Uma pose é uma lista de números. Misturar poses é misturar os números: por isso tudo se conecta.
+// quadril f,u · peito f,u · cabeça (a partir do peito) f,u · patas FE FD TE TD: f,s,u · rabo: subida, curva, lado · abaixar a cabeça
+const N = 23;
+const DE_PE   = [-19,25, 13,26, 14,20,  15,7,0,  15,-7,0,  -20,7,0,  -20,-7,0,   .9,.16,0,   0,0],
+      SENTADO = [-11,15,  3,32,  6,20,  10,6,0,  10,-6,0,    3,13,0,   3,-13,0,  -.1,.24,.13,  0,0],
+      DEITADO = [-15,13, 10,12, 12,10,  25,8,0,  24,-8,0,   -4,14,0,  -6,-13,0,  -.1,0,.33,   .35,0],
+      ESTICADO= [-17,29, 13,14, 13,11,  38,7,0,  38,-7,0,  -20,8,0,  -20,-8,0,   1.1,.14,0,  -.25,0],
+      TOCAIA  = [-17,25, 14,14, 14,12,  27,8,0,  23,-8,0,  -13,10,0, -13,-10,0,   .35,.08,0,  -.15,0],
+      BOTE    = [-19,25, 15,29, 15,17,  37,7,24, 37,-7,27, -37,7,9,  -37,-7,13,   .3,.05,0,   0,0],
+      EM_PE   = [-6,28,   3,53,  7,18,  17,8,42, 17,-8,42,  -3,9,0,  -3,-9,0,  -.95,.12,.05,  .1,0],
+      FAZENDO = [-13,14,  2,28,   7,19,  12,8,0,  12,-8,0,   -1,13,0,  -1,-13,0,  1.25,.09,0,  0,0];
+
+function passo(o, f, corre) {
+  // Cada pata: no chão ela vai para trás; no ar ela volta para a frente.
+  const S = corre ? 36 : 21, D = corre ? .4 : .62, alto = corre ? 11 : 7, fase = corre ? [.5, .6, 0, .1] : [.25, .75, 0, .5], p = DE_PE.slice();
+  for (let i = 0; i < 4; i++) {
+    const q = (f + fase[i]) % 1, k = 6 + i * 3;
+    if (q < D) p[k] += S / 2 - S * q / D; else { const w = (q - D) / (1 - D); p[k] += -S / 2 + S * suave(w); p[k + 2] = alto * Math.sin(PI * w); }
+  }
+  const a = 2 * PI * f;
+  if (corre) { p[0] += 5 * Math.cos(a); p[1] += 3 * Math.sin(a) + 1; p[2] += 3 - 4 * Math.cos(a); p[3] += -3 * Math.sin(a) - 1; p[5] -= 3; p[18] = .25 + .15 * Math.sin(a); p[19] = .05; p[21] = -.05; }
+  else { p[1] += Math.sin(2 * a); p[3] += Math.sin(2 * a + 1.5); p[20] = .05 * Math.sin(a); }
+  for (let i = 0; i < N; i++) o[i] = p[i];
+}
+
+const novo = (x, y) => ({ x, y, v: 0, giro: .5, acao: 'sentado', t: 0, parado: 0, fase: 0, tempo: 0, pesos: { sentado: 1, depe: 0, andando: 0, correndo: 0, deitado: 0, esticado: 0, tocaia: 0, bote: 0, empe: 0, fazendo: 0 },
+  amor: 0, afago: 0, amado: false, tonto: 0, giros: 0, rapidez: 0, espera: 4, atacou: false, pulo: 0,
+  tapas: 0, mao: 1, empe: false, alto: 1, dur: .46, cliques: 0, clique: 9, laser: 0, cansa: 0,
+  // A caixinha: a etapa (0 vai, 1 cava, 2 faz, 3 cobre, 4 volta, 5 some), o tamanho dela, o lugar, o lado, o que ele fez, quanto está coberto e quanto falta para a próxima.
+  etapa: 0, caixa: 0, cx: 0, cy: 0, de0: 0, cs: 1, obra: '', feito: 0, coberto: 0, vontade: 0, vai: false, teimoso: false, boco: 0, esc: 1,
+  avisar: 0, aviso: 0,     // o balãozinho de versão nova: quantos segundos faltam e o quanto ele aparece
+  sentido: 0, w: 0, cg: .9, ci: 0, olho: 1, pupila: .4, boca: 0, pata: 0, pisca: 3, vesgo: 0, envesga: 3, vx: 0, vy: 0, freia: false, lado: 1, p: SENTADO.slice() });
+const tA = new Array(N).fill(0), tC = new Array(N).fill(0);
+
+// Começa uma série de tapas. O primeiro é com a pata do lado de quem olha; a altura varia.
+function bate(g, n, empe) {
+  g.acao = 'patada'; g.t = empe ? -.16 : 0; g.tapas = n; g.empe = empe; g.dur = n > 1 ? .19 : .46; g.mao = Math.cos(g.giro) > 0 ? 1 : 0;
+  g.alto = n > 1 ? .3 : g.calmo || Math.random() < .5 ? 1 : .35;
+}
+
+// A caixinha de areia aparece do lado de lá do mouse. Se não cabe na tela, vai para o outro lado; se não cabe em nenhum, fica para depois.
+const LONGE = 60;
+function chamaCaixa(g, mx, my, e) {
+  g.vai = false; const cabe = s => !g.tela || g.x + s * LONGE * e > g.tela[0] + 50 * e && g.x + s * LONGE * e < g.tela[1] - 50 * e, s = cabe(-g.lado) ? -g.lado : g.lado;
+  if (!cabe(s)) return;
+  Object.assign(g, { acao: 'caixa', t: 0, etapa: 0, caixa: 0, cs: s, cx: g.x + s * LONGE * e, cy: g.y, de0: g.x, mx0: mx, my0: my, obra: Math.random() < .5 ? 'xixi' : 'coco', feito: 0, coberto: 0, vontade: 300 });
+}
+function usaCaixa(g, dt, mx, my, e) {
+  const passa = n => { g.etapa = n; g.t = 0; }, vai = (x, s) => { g.vx = s * 85 * e; g.x += g.vx * dt; if ((g.x - x) * s >= 0) { g.x = x; g.vx = 0; return true; } };
+  g.vx = g.vy = 0; g.caixa = lim(g.caixa + (g.etapa === 5 ? -dt / .22 : dt / .3), 0, 1);
+  // O mouse foi embora: ele larga tudo e vai atrás.
+  if (g.etapa < 5 && !g.teimoso && Math.hypot(mx - g.mx0, my - g.my0) > 90 * e && Math.hypot(mx - g.x, my - g.y) > 260 * e) passa(5);
+  if (g.etapa === 0) { if (g.t > .5 && vai(g.cx, g.cs)) passa(1); }
+  else if (g.etapa === 1) { if (g.t > 1.3) passa(2); }
+  else if (g.etapa === 2) { g.feito = lim((g.t - .6) / 1.9, 0, 1); if (g.t > 3.3) passa(3); }
+  else if (g.etapa === 3) { g.coberto = suave((g.t - .4) / 1.2); if (g.t > 1.8) passa(4); }
+  else if (g.etapa === 4) { if (vai(g.de0, -g.cs)) passa(5); }
+  else if (g.caixa <= 0) { g.acao = 'sentado'; g.t = g.parado = 0; g.teimoso = false; g.espera = 99; }
+  g.v = Math.abs(g.vx);
+}
+
+// O comportamento. e é a escala. forca: mostra uma ação parada no lugar (para a amostra).
+function anda(g, dt, mx, my, clicou, e, forca) {
+  g.tempo += dt; g.t += dt; g.esc = e; g.vontade -= dt;
+  // Ele segue um ponto preso à seta por uma cordinha: a tremida da mão não passa para o corpo. A cabeça segue a seta de verdade.
+  if (g.fx === undefined) { g.fx = mx; g.fy = my; }
+  { const x = mx - g.fx, y = my - g.fy, c = Math.hypot(x, y); if (c > 4 * e) { g.fx += x * (1 - 4 * e / c); g.fy += y * (1 - 4 * e / c); } }
+  const muda = a => { if (g.acao !== a) { g.acao = a; g.t = 0; } };
+  // Se o mouse passa por cima dele, ele para primeiro. Com o mouse em cima, ele fica sentado e só a cabeça acompanha.
+  const ia = g.acao === 'andando', sobre = !ia && Math.abs(mx - g.x) < 60 * e && my > g.y - 105 * e && my < g.y + 25 * e;
+  if (Math.abs(mx - g.x) > (sobre ? 40 : 14) * e) { const l = mx >= g.x ? 1 : -1; if (l !== g.lado) { g.lado = l; g.freia = ia && !(g.laser > 0); } }
+  const lado = g.lado, laser = !forca && g.laser > 0;
+  // No laser, o alvo é a própria seta, na ponta das patas. Fora dele, ele para ao lado do mouse.
+  const dx = g.fx - lado * (laser ? 34 : 50) * e - g.x, dy = g.fy + (laser ? 8 : 38) * e - g.y, d = Math.hypot(dx, dy);
+  if (d > 44 * e && g.cansa <= 0 || !ia) g.freia = false;
+  let alvoV = 0;
+  if (forca === 'ataque') { if (g.acao === 'tocaia' ? g.t > 1.3 : g.acao === 'bote' ? g.t > 1 : true) muda(g.acao === 'tocaia' ? 'bote' : 'tocaia'); }
+  else if (forca === 'caixa') {
+    if (g.acao !== 'caixa' || g.etapa > 2) { g.obra = g.obra === 'coco' ? 'xixi' : 'coco'; g.acao = 'caixa'; g.etapa = 1; g.t = g.feito = g.coberto = 0; }
+    g.mx0 = mx; g.my0 = my; g.x = g.cx = 0; g.cs = Math.cos(g.giro) < 0 ? -1 : 1; usaCaixa(g, dt, mx, my, e);
+  }
+  else if (forca) { g.caixa = 0; muda(forca === 'carinho' ? 'sentado' : forca === 'tapas' ? 'patada' : forca); g.empe = forca === 'tapas'; g.dur = g.empe ? .19 : .46;
+    if (g.empe && g.t > .19) { g.t = 0; g.mao = 1 - g.mao; } alvoV = forca === 'andando' ? 90 * e : forca === 'correndo' ? 500 * e : 0; if (forca === 'patada' && g.t > 1.3) { g.t = 0; g.alto = g.alto === 1 ? .35 : 1; } }
+  else {
+    // O mouse: a rapidez, para o carinho, e quanto ele já girou, para a tontura.
+    if (g.ax === undefined) { g.ax = g.sx = mx; g.ay = g.sy = my; }
+    g.rapidez += (Math.hypot(mx - g.ax, my - g.ay) / e / Math.max(dt, .001) - g.rapidez) * (1 - Math.exp(-dt * 10)); g.ax = mx; g.ay = my;
+    if (Math.hypot(mx - g.sx, my - g.sy) > 12 * e) {
+      const an = Math.atan2(my - g.sy, mx - g.sx), di = volta(an - (g.rumo ?? an)); g.giros = Math.abs(di) < 2.2 ? g.giros + di : g.giros * .5; g.rumo = an; g.sx = mx; g.sy = my;
+    }
+    g.giros *= Math.hypot(mx - g.x, my - g.y) < 320 * e ? Math.exp(-dt * .35) : 0;
+    if (Math.abs(g.giros) > 14.5 && !['tonto', 'deitado', 'esticado', 'bote', 'caixa'].includes(g.acao)) { muda('tonto'); g.giros = g.laser = g.cansa = 0; }
+    const afaga = (g.acao === 'sentado' || g.acao === 'bocejo' || g.acao === 'deitado') && Math.abs(mx - g.x) < 34 * e && my > g.y - 95 * e && my < g.y + 4 * e && g.rapidez > 15 && g.rapidez < 450;
+    g.afago = lim(g.afago + (afaga ? dt : -dt * .9), 0, 1.6); g.amado = g.afago > (g.amado ? .15 : .8);
+    if (g.amado) { g.parado = 0; if (g.acao === 'bocejo') muda('sentado'); }
+    const ocupado = g.acao === 'tonto' || g.acao === 'tocaia' || g.acao === 'bote' || g.acao === 'caixa', longeM = Math.hypot(mx - g.x, my - g.y) > 420 * e;
+    const movendo = g.acao === 'andando';
+    // O laser acaba sozinho. Aí ele freia, senta e descansa um pouco antes de voltar a seguir.
+    if (laser && (g.laser -= dt) <= 0) { g.laser = 0; g.cansa = 2; g.freia = movendo; }
+    if (g.acao === 'sentado') g.cansa = Math.max(0, g.cansa - dt);
+    const caca = laser && g.laser > 0, longe = g.cansa <= 0 && (caca ? d > (movendo ? 12 : 26) * e : !sobre && d > (movendo && !g.freia ? 2 : 44) * e) || movendo && g.v > (caca ? 260 : 60) * e;
+    // Cada clique é um tapinha. Do terceiro clique seguido em diante, ele fica em pé e bate com as duas patas.
+    g.clique += dt; if (clicou) { g.cliques = g.clique < .7 ? g.cliques + 1 : 1; g.clique = 0; }
+    if (clicou && !movendo && !ocupado && g.acao !== 'esticado') {
+      g.parado = 0;
+      if (g.acao === 'deitado') muda('esticado');
+      else if (g.acao === 'patada') { g.tapas = Math.min(8, g.tapas + 1); g.empe = g.empe || g.cliques > 2; }
+      else { const varios = g.cliques > 2 || !g.calmo && Math.random() < .25; bate(g, varios ? g.cliques > 2 ? 2 : 5 : 1, varios); }
+    }
+    if (g.acao === 'tonto') { if (g.t > 2.6) { muda('sentado'); g.parado = 0; } }
+    else if (g.acao === 'tocaia') {
+      // Ele recua um pouco, rebola e pula em cima do mouse. Se o mouse foge para longe, ele desiste e corre atrás.
+      if (longeM) muda('andando');
+      else if (g.t > 1.3) { muda('bote'); g.atacou = true; g.lado = mx >= g.x ? 1 : -1; g.de = [g.x, g.y]; g.ate = [mx - g.lado * 36 * e, my + 8 * e]; }
+      else if (g.t < .8) g.x -= lado * 34 * e * dt;
+    }
+    else if (g.acao === 'bote') {
+      const u = lim(g.t / .38, 0, 1); g.x = g.de[0] + (g.ate[0] - g.de[0]) * u; g.y = g.de[1] + (g.ate[1] - g.de[1]) * u;
+      if (g.t > 1) { muda('sentado'); g.parado = 0; }
+    }
+    else if (g.acao === 'caixa') usaCaixa(g, dt, mx, my, e);
+    // Dormiu bastante: ele acorda com vontade de ir à caixinha. No máximo uma vez a cada 5 minutos.
+    else if (g.acao === 'deitado') { if (longe) muda('esticado'); else if (g.t > 25 && g.vontade <= 0 && !g.calmo) { muda('esticado'); g.vai = true; } }
+    else if (g.acao === 'esticado') { if (g.t > .95) { muda('sentado'); g.parado = 0; } }
+    else if (g.vai && g.acao === 'sentado') { if (longe && !g.teimoso) g.vai = false; else chamaCaixa(g, mx, my, e); }
+    else if (longe) { if (!movendo && !laser && !g.calmo && Math.random() < .2) g.laser = 2.5 + Math.random() * 2; if (!movendo) { g.atacou = false; g.espera = Math.random() < .6 ? 3.5 + Math.random() * 3 : 99; } muda('andando'); g.parado = 0; }
+    else if (movendo && caca) bate(g, 2, false);     // pegou a luzinha: dois tapas rápidos no chão
+    else if (g.acao === 'patada') {
+      if (g.t > g.dur && g.tapas > 1) { g.tapas--; g.mao = 1 - g.mao; g.t = 0; g.dur = .19; }
+      else if (g.t > g.dur + (g.empe ? .3 : .04)) { muda('sentado'); g.empe = false; }
+    }
+    else if (g.acao === 'bocejo') { if (g.t > 1.7) muda('deitado'); }
+    else { muda('sentado'); g.parado += dt; if (g.parado > g.espera && !g.atacou && !g.calmo && !laser) muda('tocaia'); else if (g.parado > 9) { muda('bocejo'); g.parado = 0; } }
+    // Freia antes de chegar: a velocidade cai com a distância que falta.
+    if (g.acao === 'andando' && !g.freia) alvoV = laser ? Math.min(1800 * e, Math.sqrt(2 * 4200 * e * d) * .8 + 60 * e) : Math.min(1300 * e, Math.sqrt(2 * 1500 * e * d) * .8 + 12 * e);
+  }
+  const caixa = g.acao === 'caixa', cava = caixa && (g.etapa === 1 || g.etapa === 3), faz = caixa && g.etapa === 2, passeia = caixa && (g.etapa === 0 || g.etapa === 4) && g.v > 0;
+  // Para que lado o corpo aponta. Parado, ele fica de três quartos, virado para o lado do mouse.
+  let alvoG = g.giro; const andando = !forca && g.acao === 'andando';
+  if (forca) alvoG = g.giro; else if (caixa) { const s = g.etapa < 3 ? g.cs : -g.cs; alvoG = passeia ? s > 0 ? .15 : PI - .15 : s > 0 ? .5 : PI - .5; } else if (g.acao === 'andando') { if (d > 8 * e && !g.freia) alvoG = Math.atan2(dy, dx); } else if (g.acao === 'tocaia' || g.acao === 'bote') { alvoG = (g.lado > 0 ? .3 : PI - .3) + (g.acao === 'tocaia' && g.t > .5 ? .5 * Math.sin(g.t * 22) : 0); }
+  else if (g.acao === 'tonto') alvoG = PI / 2 + .5 * Math.sin(g.t * 5); else alvoG = lado > 0 ? .95 : PI - .95;
+  let vira = volta(alvoG - g.giro);
+  // Meia-volta: pela frente, mostrando o rosto. O lado escolhido vale até o fim: escolher de novo a cada quadro fazia ele tremer com o mouse logo acima.
+  if (Math.abs(vira) < (g.sentido ? 2.1 : 2.4)) g.sentido = 0;
+  else { const s = Math.sign(vira); g.sentido = g.sentido || (Math.sin(g.giro + vira / 2) < 0 ? -s : s); if (s !== g.sentido) vira += g.sentido * 2 * PI; }
+  // O giro ganha e perde velocidade aos poucos. Correndo muito, a curva é mais aberta.
+  const bruto = laser || g.acao === 'tocaia', maxW = andando ? Math.min(laser ? 16 : 10, (laser ? 16000 : 6500) * e / Math.max(g.v, 1)) : 10;
+  g.w += (lim(vira * (andando ? laser ? 18 : 12 : 8), -maxW, maxW) - g.w) * (1 - Math.exp(-dt * (bruto ? 60 : 22)));
+  if (forca) g.w = 0; g.giro = volta(g.giro + g.w * dt);
+
+  if (caixa) ; else if (forca) g.v += lim(alvoV - g.v, -6000 * e * dt, 1700 * e * dt);
+  else if (g.acao === 'andando') {
+    // Ele anda para onde o corpo aponta: a troca de direção vira uma curva, mais devagar no meio dela. Bem perto do alvo, vai direto até ele.
+    const reto = Math.atan2(dy, dx), falta = volta(reto - g.giro), rumo = g.freia ? g.giro : reto - falta * suave((d - 8 * e) / (40 * e)), quer = alvoV * Math.max(.3, Math.cos(falta * suave((d - 8 * e) / (40 * e))));
+    const ex = quer * Math.cos(rumo) - g.vx, ey = quer * Math.sin(rumo) - g.vy, dif = Math.hypot(ex, ey), f = (quer > g.v ? laser ? 4200 : 1700 : laser ? 9000 : 5000) * e * dt, parte = dif > f ? f / dif : 1;
+    g.vx += ex * parte; g.vy += ey * parte; g.v = Math.hypot(g.vx, g.vy);
+    if (d > 0 && g.v < 150 * e && g.v * dt >= d) { g.x += dx; g.y += dy; } else { g.x += g.vx * dt; g.y += g.vy * dt; }
+  } else if (g.acao === 'tonto') { const f = Math.exp(-dt * 6); g.vx *= f; g.vy *= f; g.v = Math.hypot(g.vx, g.vy); g.x += g.vx * dt; g.y += g.vy * dt; }   // tonto, ele escorrega até parar
+  else g.v = g.vx = g.vy = 0;
+  g.pulo = g.acao === 'bote' ? Math.sin(PI * lim(g.t / .38, 0, 1)) * 34 : 0;
+  // Ele passa por cima da beira com um pulinho e fica no nível da areia.
+  if (caixa) { const k = Math.abs(g.x - g.cx) / e; g.pulo = k < 22 ? 5 : k < 60 ? 5 * (60 - k) / 38 + 12 * Math.sin(PI * (60 - k) / 38) : 0; }
+
+  if (g.acao !== 'patada') g.empe = false;
+  // O peso de cada pose anda até o alvo. Correr e andar se misturam conforme a velocidade.
+  const vr = g.v / e, r = suave((vr - 170) / 200), m = suave(vr / 45), mov = g.acao === 'andando' || g.acao === 'correndo' || passeia;
+  const alvo = { depe: mov ? 1 - m : cava ? 1 : 0, andando: mov ? m * (1 - r) : 0, correndo: mov ? m * r : 0, deitado: g.acao === 'deitado' ? 1 : 0, esticado: g.acao === 'esticado' && g.t < .62 || g.acao === 'bote' && g.t >= .38 ? 1 : 0, tocaia: g.acao === 'tocaia' ? 1 : 0, bote: g.acao === 'bote' && g.t < .38 ? 1 : 0, empe: g.empe ? 1 : 0, fazendo: faz ? 1 : 0, sentado: 0 };
+  alvo.sentado = caixa && !mov && !cava && !faz || g.acao === 'sentado' || g.acao === 'tonto' || g.acao === 'patada' && !g.empe || g.acao === 'bocejo' || g.acao === 'esticado' && g.t >= .62 ? 1 : 0;
+  let soma = 0; const k = 1 - Math.exp(-dt * (g.acao === 'deitado' ? 5 : g.acao === 'bote' ? 20 : 12));
+  for (const n in alvo) { g.pesos[n] += (alvo[n] - g.pesos[n]) * k; soma += g.pesos[n]; }
+  // O passo acompanha o chão que ele anda: a pata não escorrega.
+  g.fase = (g.fase + dt * Math.min(3.4, vr / (34 + 56 * r))) % 1;
+  passo(tA, g.fase, false); passo(tC, g.fase, true);
+  for (let i = 0; i < N; i++) g.p[i] = (SENTADO[i] * g.pesos.sentado + DE_PE[i] * g.pesos.depe + tA[i] * g.pesos.andando + tC[i] * g.pesos.correndo + DEITADO[i] * g.pesos.deitado + ESTICADO[i] * g.pesos.esticado + TOCAIA[i] * g.pesos.tocaia + BOTE[i] * g.pesos.bote + EM_PE[i] * g.pesos.empe + FAZENDO[i] * g.pesos.fazendo) / soma;
+  if (faz && g.t > .5 && g.t < 2.6) { const f = .45 * Math.sin(g.t * 42); g.p[1] += f; }     // a força: só o quadril treme, o rosto fica parado
+
+  // A cabeça segue o mouse, mesmo numa mexida pequena.
+  const hx = mx - g.x, hz = -(my - (g.y - 48 * e)), dorme = g.pesos.deitado / soma;
+  let cg = Math.atan2(80 * e, hx), ci = Math.atan2(hz, Math.hypot(hx, 80 * e)) * .75;
+  if (forca) { cg = g.giro; ci = 0; }
+  if (forca === 'ataque') cg = g.lado > 0 ? .3 : PI - .3;
+  // Na caixinha: cavando, ele olha para a areia; fazendo, fica parado, olhando para cima, com cara de bocó.
+  if (cava) { cg = g.giro; ci = -.55; } else if (faz) { cg = PI / 2; ci = .32; } else if (passeia) { cg = g.giro; ci = 0; }
+  g.boco += ((faz && g.t > .4 ? 1 : 0) - g.boco) * (1 - Math.exp(-dt * 10));
+  // Tonto, a cabeça roda. Com carinho, ela sobe.
+  if (g.acao === 'tonto') { cg = g.giro + .5 * Math.cos(g.t * 7); ci = .3 * Math.sin(g.t * 7); }
+  const querido = forca ? forca === 'carinho' : g.amado; g.amor += ((querido ? 1 : 0) - g.amor) * (1 - Math.exp(-dt * 6)); ci += (.35 + .1 * Math.sin(g.tempo * 5)) * g.amor;
+  g.tonto += ((g.acao === 'tonto' ? 1 : 0) - g.tonto) * (1 - Math.exp(-dt * 12));
+  const rel = volta(cg - g.giro) * (1 - dorme) * (mov ? .45 : 1), kc = 1 - Math.exp(-dt * 11);
+  g.cg += (lim(rel, -1.25, 1.25) - g.cg) * kc; g.ci += (ci * (1 - dorme) - g.ci) * kc;
+
+  // O balãozinho só aparece com ele sentado. O tempo só conta enquanto o balãozinho está à vista.
+  const fala = g.avisar > 0 && g.acao === 'sentado' && !forca; if (fala) g.avisar -= dt; g.aviso += ((fala ? 1 : 0) - g.aviso) * (1 - Math.exp(-dt * 9));
+  const boceja = g.acao === 'bocejo' ? suave(g.t / .45) * suave((1.6 - g.t) / .4) : 0;
+  g.boca += (boceja - g.boca) * (1 - Math.exp(-dt * 16));
+  if (cava) { const n = g.t / .17; g.pata = g.t > .25 ? Math.sin(PI * (n % 1)) : 0; g.mao = Math.floor(n) % 2; g.alto = .22; }
+  else g.pata = g.acao === 'patada' ? Math.sin(PI * lim(g.t / g.dur, 0, 1)) : g.pata * Math.exp(-dt * 16);
+  g.pisca -= dt; if (g.pisca < -.13) g.pisca = 2.5 + Math.random() * 4;
+  // De vez em quando, o siamês fica vesgo por um segundo e meio. Os outros não usam este número.
+  g.envesga -= dt; if (g.envesga < -1.5) g.envesga = 5 + Math.random() * 6;
+  g.vesgo += ((g.envesga < 0 ? 1 : 0) - g.vesgo) * (1 - Math.exp(-dt * 9));
+  const fechado = g.acao === 'deitado' || g.acao === 'esticado' && g.t < .6 || boceja > .5 || g.amor > .5 || g.pisca < 0 && g.tonto < .5 && !faz;
+  g.olho += ((fechado ? 0 : 1) - g.olho) * (1 - Math.exp(-dt * 22));
+  const pup = faz ? .3 : g.acao === 'patada' || g.acao === 'tocaia' || g.acao === 'bote' || laser || r > .5 && mov ? 1 : mov ? .6 : d < 60 * e && g.parado < .8 ? .55 : .22;
+  g.pupila += (pup - g.pupila) * (1 - Math.exp(-dt * 7));
+}
+
+// Cores dos adereços: cheia, sombra e detalhe.
+const CORES = { vermelho: ['#e0433e', '#a92a2d', '#ffd9a0'], rosa: ['#f583b0', '#c9558a', '#fff'], azul: ['#3f7fe0', '#2857a8', '#ffe08a'], amarelo: ['#f6b73c', '#c48519', '#fff6dc'], verde: ['#3fae7c', '#28805a', '#fff'], roxo: ['#9268dd', '#6844ad', '#ffd6f2'] };
+
+// A turma. pelo e longe (as patas do outro lado); marca (listra ou mancha); pe (meia); traco: a borda de fora; linha: os riscos de dentro.
+const GATOS = {
+  preto:   { pelo: '#111113', longe: '#111113', orelha: '#3a3a40', dentro: '#3a3a40', olho: '#ffcf5e', fecha: '#ffd166', nariz: '#55555d', risco: '#55555d', traco: '#fff' },
+  branco:  { pelo: '#fff7ef', longe: '#f0dccf', marca: '#f6a02d', dentro: '#f0808b', olho: '#fff8dc', nariz: '#ee6a75', boca: 'lingua', manchas: 1 },
+  cinza:   { pelo: '#a599a3', longe: '#8d818b', marca: '#6c606a', dentro: '#6c606a', olho: '#fbf6dc', nariz: '#d9777f', listras: 1, tedio: 1 },
+  laranja: { pelo: '#fa9f2a', longe: '#e58a1a', marca: '#d3660f', dentro: '#ee7f86', olho: '#fff8dc', nariz: '#ee6a75', pe: '#fdebd0', focinho: '#fdebd0', listras: 1, boca: 'o' },
+  siames:  { pelo: '#fdeac8', longe: '#ecd3aa', dentro: '#f08a80', olho: '#9ddcf8', nariz: '#ee6a75', pe: '#864d42', rabo: '#864d42', orelha: '#864d42', vesgo: 1, mascara: '#864d42' },
+};
+for (const k in GATOS) { const x = GATOS[k]; if (k !== 'preto') { x.linha = '#1c1a20'; x.traco = x.fecha = x.risco = x.linha; } }
+
+// O desenho: círculos ligados formam uma silhueta só. Branco por fora, preto por dentro, e o rosto por cima.
+function desenha(c, g, x, y, e) {
+  const p = g.p, cg = Math.cos(g.giro), sg = Math.sin(g.giro), corpo = new Path2D(), rabo = new Path2D(), cabeca = new Path2D(), pelo = GATOS[g.gato] || GATOS.preto, veste = g.veste || {}, cor = CORES[g.cor] || CORES.vermelho;
+  let P = corpo;
+  const mundo = (f, s, u) => [f * cg - s * sg, f * sg + s * cg, u], tela = w => [w[0], w[1] * CS - w[2] * CC];
+  const bola = (a, r) => { P.moveTo(a[0] + r, a[1]); P.arc(a[0], a[1], r, 0, 2 * PI); };
+  // Todo polígono vai na mesma volta dos círculos. Ao contrário, um apagaria o outro e abriria um furo.
+  const poli = (...l) => {
+    let ar = 0; l.forEach((q, i) => { const w = l[(i + 1) % l.length]; ar += q[0] * w[1] - w[0] * q[1]; });
+    if (ar < 0) l.reverse(); l.forEach((q, i) => i ? P.lineTo(q[0], q[1]) : P.moveTo(q[0], q[1])); P.closePath();
+  };
+  const liga = (a, ra, b, rb) => {
+    bola(b, rb); const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy); if (d <= Math.abs(ra - rb) + .01) return;
+    const t = Math.atan2(dy, dx), k = Math.acos((ra - rb) / d);
+    const z = (o, r, g) => [o[0] + r * Math.cos(g), o[1] + r * Math.sin(g)]; poli(z(a, ra, t - k), z(b, rb, t - k), z(b, rb, t + k), z(a, ra, t + k));
+  };
+  const visL = (f, s, u) => (f * sg + s * cg) * CC + u * CS;   // quanto uma direção do corpo aponta para quem olha
+  const T = (f, s, u) => tela(mundo(f, s, u)), senta = g.pesos.sentado + g.pesos.deitado + g.pesos.fazendo, resp = Math.sin(g.tempo * (g.acao === 'deitado' ? 1.7 : 2.6)) * .5;
+  // Corpo
+  const q = T(p[0], 0, p[1]), t = T(p[2], 0, p[3] + resp), rq = 14.5 + resp * .6, rt = 12.5;
+  bola(q, rq); liga(q, rq, t, rt);
+  // Patas: ombro ou quadril, joelho, pé. As de trás do corpo são pintadas antes dele.
+  const patas = [];
+  for (let i = 0; i < 4; i++) {
+    const k = 6 + i * 3, frente = i < 2, s = i % 2 ? -1 : 1; let f = p[k], ps = p[k + 1], u = p[k + 2] + 4.5;
+    if (g.pata > .01 && i === g.mao) { const em = g.pesos.empe; f += (20 + 8 * em) * g.pata; u += (34 * g.alto * (1 - em) + 12 * em) * g.pata; ps += s * (17 * g.alto * (1 - em) - 4 * em) * g.pata; }
+    const bf = frente ? p[2] : p[0], bu = (frente ? p[3] : p[1]) - 2, bs = s * (frente ? 5.5 : 6.5 + 2.5 * Math.min(1, senta)), L = frente ? 27 : 27;
+    const df = f - bf, du = u - bu, dd = Math.hypot(df, du), dobra = Math.sqrt(Math.max(0, L * L - dd * dd)) * .3 * (frente ? -1 : 1);
+    const jo = T((bf + f) / 2 - du / (dd || 1) * dobra, (bs + ps) / 2, Math.max(5, (bu + u) / 2 + df / (dd || 1) * dobra)), a = T(bf, bs, bu), b = T(f, ps, u), dedo = T(f + 3, ps, u);
+    const ra = frente ? 7.5 : 9.5 + 2.5 * Math.min(1, senta);
+    const pata = P = new Path2D(), rj = frente ? 6 : 7; bola(a, ra); liga(a, ra, jo, rj); liga(jo, rj, b, 5); liga(b, 5, dedo, 5);
+    const meia = P = new Path2D(), alto = [(jo[0] + b[0] * 1.6) / 2.6, (jo[1] + b[1] * 1.6) / 2.6]; bola(alto, 5.4); liga(alto, 5.4, b, 5); liga(b, 5, dedo, 5);
+    const une = P = new Path2D(); bola([a[0], a[1] - 1], ra + 1.2);
+    // As marcas da pata: listras em volta dela, ou uma mancha na coxa de um lado e no ombro do outro. Elas aparecem em qualquer pose.
+    const marca = P = new Path2D();
+    if (pelo.listras) for (const z of [.5, .95]) { const vx = jo[0] - a[0], vy = jo[1] - a[1], n = Math.hypot(vx, vy) || 1, x = a[0] + vx * z, y = a[1] + vy * z, px = -vy / n * 14, py = vx / n * 14, gx = vx / n * 1.4, gy = vy / n * 1.4; poli([x + px - gx, y + py - gy], [x + px + gx, y + py + gy], [x - px + gx, y - py + gy], [x - px - gx, y - py - gy]); }
+    if (pelo.manchas && (i === 1 || i === 2)) bola([(a[0] * 2 + jo[0]) / 3, (a[1] * 2 + jo[1]) / 3], ra * .72);
+    patas.push({ frente, pata, meia, une, marca, fundo: (bf - (p[0] + p[2]) / 2) * sg * .6 + bs * cg });
+  }
+  patas.sort((a, b) => a.fundo - b.fundo);
+  // Rabo: dez juntas, cada uma vira um pouco mais que a anterior
+  const gomos = []; P = rabo; let f = p[0] - 11, s = 0, u = p[1] + 3, el = p[18], az = 0, ant = T(f, s, u);
+  const L = 6.4, on = Math.sin(g.tempo * 2.1), ladoR = Math.cos(g.giro) > 0 ? 1 : -1;
+  bola(ant, 5.4);
+  for (let i = 1; i <= 10; i++) {
+    az += p[20] * ladoR + .05 * Math.sin(g.tempo * 2.1 - i * .5); el += p[19] + (i > 6 ? .07 * on : 0);
+    f -= Math.cos(el) * Math.cos(az) * L; s += Math.cos(el) * Math.sin(az) * L; u = Math.max(4.6, u + Math.sin(el) * L);
+    const n = T(f, s, u); liga(ant, 5.4 - (i - 1) * .1, n, 5.4 - i * .1);
+    P = new Path2D(); bola(ant, 5.4 - (i - 1) * .1); liga(ant, 5.4 - (i - 1) * .1, n, 5.4 - i * .1); gomos.push(P); P = rabo; ant = n;
+  }
+  // Cabeça: base própria, que gira separada do corpo
+  const hc = mundo(p[2] + p[4], 0, p[3] + p[5] + resp), hy = g.giro + g.cg, hp = g.ci - p[21] + g.boca * .35, ch = Math.cos(hy), sh = Math.sin(hy), cp = Math.cos(hp), sp = Math.sin(hp);
+  const F = [ch * cp, sh * cp, sp], S = [-sh, ch, 0], U = [-ch * sp, -sh * sp, cp];
+  const H = (a, b, d) => tela([hc[0] + a * F[0] + b * S[0] + d * U[0], hc[1] + a * F[1] + b * S[1] + d * U[1], hc[2] + a * F[2] + b * S[2] + d * U[2]]);
+  const dir = (a, b, d) => tela([a * F[0] + b * S[0] + d * U[0], a * F[1] + b * S[1] + d * U[1], a * F[2] + b * S[2] + d * U[2]]);
+  P = corpo; liga(t, rt, H(-2, 0, -4), 11);
+  P = cabeca; bola(H(0, 0, 1), 18.5); liga(H(3, 6, -3), 14.5, H(3, -6, -3), 14.5); bola(H(3, 6, -3), 14.5); bola(H(14, 0, -7), 7);
+  // As duas orelhas ficam quase na mesma altura, mesmo de lado. A perspectiva inteira deixava uma bem mais alta que a outra.
+  const Or = (a, b, d) => { const q = H(a, b, d); q[1] -= .4 * b * ch * CS; return q; };
+  const orelhas = [], pontas = new Path2D();
+  for (const l of [1, -1]) {
+    // Orelha: um triângulo fechado entre três bases e a ponta, para aparecer de qualquer lado.
+    const po = Or(-1, l * 15.5, 29.5), A = Or(1, l * 2, 16.5), B = Or(1, l * 18, 4), C = Or(-10, l * 10, 9), D = Or(9, l * 10, 11);
+    for (const [m, n] of [[A, B], [C, D], [A, C], [B, C]]) { P = cabeca; poli(m, po, n); P = pontas; poli(m, po, n); }
+    orelhas.push([Or(5, l * 6, 16.5), Or(1, l * 14.6, 26), Or(5, l * 15.3, 10)]);
+  }
+  P = cabeca;
+  // Topetinho
+  for (const [b, d, a] of [[-3, 24, -2], [1.5, 26, 0], [5, 22.5, 0]]) poli(H(2, b - 4, 16), H(a, b, d), H(2, b + 3, 16));
+
+  // Adereços. Cada peça é [camada, forma, cor]. Camadas: -1 atrás do corpo, 3 sobre o corpo e sob as patas da frente, 0 sobre o corpo, 1 sobre a cabeça.
+  const pecas = [], peca = (camada, c, faz) => { const antes = P; P = new Path2D(); faz(); pecas.push([camada, P, c]); P = antes; };
+  const [cheia, sombra, detalhe] = cor, vento = lim(g.v / 420, 0, 1), bal = Math.sin(g.tempo * 3) * .6 + Math.sin(g.fase * 4 * PI) * 1.5 * Math.min(1, vento * 3);
+  const xf = p[2], xu = p[3] + resp;
+  if (veste.corpo) {
+    // Saia: um cone entre dois anéis em volta do tronco, com babado na barra.
+    const df = p[0] - p[2], du = p[1] - p[3], dd = Math.hypot(df, du), af = df / dd, au = du / dd;
+    const anel = (k, raio, n) => { const l = []; for (let i = 0; i < n; i++) { const a = i / n * 2 * PI, b = Math.cos(a) * raio, m = Math.sin(a) * raio; l.push([xf + df * k - au * b, m, Math.max(2, xu + du * k + af * b)]); } return l; };
+    const cinto = anel(.52, 13.6, 16).map(q => T(...q)), barra = anel(1 + 5 / dd, 17 + 4 * Math.min(1, senta) + bal * .4, 14).map(q => T(...q));
+    const casco = l => { l = [...l].sort((a, b) => a[0] - b[0] || a[1] - b[1]); const m = v => { const h = []; for (const q of v) { while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (q[1] - h.at(-2)[1]) - (h.at(-1)[1] - h.at(-2)[1]) * (q[0] - h.at(-2)[0]) <= 0) h.pop(); h.push(q); } h.pop(); return h; }; return m(l).concat(m(l.reverse())); };
+    // A saia fica no quadril, atrás das patas da frente. O corpete do vestido vira manga no ombro.
+    if (veste.corpo === 'vestido') peca(3, cheia, () => { const a = T(xf + 1, 0, xu + 1), b = T(xf + df * .6, 0, xu + du * .6); bola(a, 13.6); liga(a, 13.6, b, 14); });
+    peca(3, sombra, () => barra.forEach(q => bola(q, 4.2)));
+    peca(3, cheia, () => { poli(...casco([...cinto, ...barra])); });
+    peca(3, detalhe, () => { for (let i = 0; i < 16; i++) { const a = i / 16 * 2 * PI; if (visL(-au * Math.cos(a), Math.sin(a), af * Math.cos(a)) > -.1) bola(cinto[i], 1.7); } });
+    if (visL(af, 0, au) > 0) pecas.push([3, rabo, 'rabo']);     // de costas, o rabo sai por cima da saia
+  }
+  if (veste.pescoco) {
+    // O pescoço: eixo do peito para a cabeça; o nó fica na frente dele.
+    const nf = p[4], nu = p[5], nd = Math.hypot(nf, nu), af = nf / nd, au = nu / nd, item = veste.pescoco, grosso = item === 'cachecol';
+    const sobe = grosso ? .06 : .2, kf = xf + nf * sobe, ku = xu + nu * sobe, R = 12.6, volta3 = [];
+    for (let i = 0; i <= 20; i++) { const a = i / 20 * 2 * PI, b = Math.cos(a), m = Math.sin(a); volta3.push([visL(au * b, m, -af * b), T(kf + au * b * R, m * R, ku - af * b * R)]); }
+    peca(0, cheia, () => { const w = grosso ? 5.4 : 1.5; for (let i = 0; i < 20; i++) if (volta3[i][0] > -.25 && volta3[i + 1][0] > -.25) { bola(volta3[i][1], w); liga(volta3[i][1], w, volta3[i + 1][1], w); } });
+    if (grosso) {
+      // A ponta do cachecol cai do lado e voa para trás quando ele corre.
+      // O nó anda em volta do pescoço para ficar do lado de quem olha. Assim, a ponta nunca surge de repente.
+      const m = lim(cg * 1.6, -1, 1) * .95, b = Math.sqrt(1 - m * m), sopra = Math.min(1, vento * 1.7), cam = visL(b, m, 0) > 0 ? 0 : -1; let a = [kf + b * 12.5, m * 12.5, ku - 4 + 6 * Math.abs(m) * sopra], pts = [T(...a)];
+      for (let i = 1; i < 5; i++) { a = [a[0] - 7.5 * sopra - (i > 2 ? bal * .5 : 0), a[1] + m * .7, Math.max(4, a[2] - 5.4 * (1 - .85 * sopra) + sopra * bal * .4)]; pts.push(T(...a)); }
+      peca(cam, cheia, () => { for (let i = 0; i < 4; i++) { bola(pts[i], 4); liga(pts[i], 4, pts[i + 1], 4.4); } }); peca(cam, detalhe, () => liga(pts[3], 4.2, [(pts[3][0] + pts[4][0]) / 2, (pts[3][1] + pts[4][1]) / 2], 4.3)); peca(cam, sombra, () => bola(pts[0], 4.9));
+    } else {
+      // De perfil, a peça sai para a frente do peito. Deitado, ela encolhe até sumir embaixo dele.
+      const frente = visL(1, 0, 0), k = 1 - suave((g.pesos.deitado - .1) / .5), of = xf + 11.5 + 5.5 * (1 - Math.min(1, Math.abs(frente) * 1.6)), ou = xu - 5, camada = frente > 0 ? 1 : -1, no = T(of, 0, ou);
+      if (k > .03) {
+        if (item === 'borboleta') { peca(camada, cheia, () => { for (const l of [1, -1]) { const q = T(of - 1, l * 8.5 * k, ou + bal * .3); liga(no, 1.6 * k, q, 4.8 * k); } }); peca(camada, sombra, () => bola(no, 2.7 * k)); }
+        else {
+          const m = T(of + (1.5 - vento * 6) * k, bal * .4, ou - (11 - vento * 4) * k), b = T(of + (1 - vento * 10) * k, bal * .8, Math.max(3, ou - (16 - vento * 6) * k));
+          peca(camada, cheia, () => { liga(no, 1.9 * k, m, 3.9 * k); liga(m, 3.9 * k, b, .8 * k); }); peca(camada, sombra, () => bola(no, 3 * k));
+        }
+      }
+    }
+  }
+  if (veste.cabeca) {
+    // Lacinho: junto da orelha, preso na cabeça.
+    // Visto do outro lado, ele sobe para o alto da cabeça. Trocar de camada fazia o laço piscar.
+    const alto = 6 * suave((.45 - (.45 * S[1] + .9 * U[1]) * CC - .9 * U[2] * CS) / .7), no = H(5, 9, 18.5 + alto);
+    peca(1, cheia, () => { for (const [a, b, d] of [[9.5, 2, 22.5], [0, 16.5, 16]]) liga(no, 1.4, H(a, b, d + alto), 4.7); });
+    peca(1, sombra, () => bola(no, 2.8));
+  }
+
+  // A caixinha: o fundo e a areia ficam atrás dele; a parede da frente, na frente.
+  const naCaixa = faz => { if (!(g.caixa > 0)) return; const k = suave(g.caixa) * (1 + .1 * Math.sin(PI * g.caixa)); c.save(); c.lineJoin = c.lineCap = 'round'; c.translate(x + (g.cx - g.x) / g.esc * e, y); c.scale(e * k, e * k); faz(); c.restore(); };
+  const chapa = (cor, w, ...l) => { c.beginPath(); for (const q of l) c.lineTo(q[0], q[1]); c.closePath(); if (w) { c.strokeStyle = pelo.traco; c.lineWidth = w; c.stroke(); } c.fillStyle = cor; c.fill(); };
+  const rola = (cor, x, y, rx, ry) => { c.fillStyle = cor; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 2 * PI); c.fill(); };
+  naCaixa(() => {
+    const s = g.cs, ox = -s * 32, n = g.feito;
+    chapa('#2f78b7', 3.6, [-43, -21], [43, -21], [45, -3], [39, 8], [-39, 8], [-45, -3]);
+    chapa('#ecd9ab', 0, [-40, -15.5], [40, -15.5], [42, 0], [-42, 0]);
+    for (let i = 0; i < 14; i++) rola('#d3b97f', -36 + i * 5.6, -12.5 + i * 7 % 9, 1, .7);
+    if (g.obra === 'xixi') { if (n > 0) rola('#e8c22e', ox, -7.5, 9.5 * Math.sqrt(n), 4 * Math.sqrt(n)); }
+    else for (let i = 0; i < 3; i++) {
+      // Três bolinhas, uma de cada vez. Cada uma cai e fica empilhada.
+      const q = lim((n - i * .32) / .14, 0, 1); if (q <= 0) continue; const w = [[-3.6, -7.6], [3.2, -7.2], [-.2, -12]][i], by = -22 + (w[1] + 22) * q * q;
+      rola('#4a2b18', ox + w[0], by, 5, 4.2); rola('#80502f', ox + w[0], by, 3.9, 3.1); rola('#b98556', ox + w[0] - 1.2, by - 1.2, 1.1, .7);
+    }
+    if (g.coberto > 0) { rola('#d3b97f', ox, -8.5, 12.5 * g.coberto, 7.2 * g.coberto); rola('#ecd9ab', ox, -9.3, 11.5 * g.coberto, 6.4 * g.coberto); }
+  });
+  c.save(); c.translate(x, y - (g.pulo || 0) * e); c.scale(e, e); c.lineJoin = c.lineCap = 'round';
+  const tudo = new Path2D(corpo); tudo.addPath(rabo); tudo.addPath(cabeca); for (const q of patas) tudo.addPath(q.pata); for (const q of pecas) tudo.addPath(q[1]);
+  c.fillStyle = c.strokeStyle = pelo.traco; c.lineWidth = 3.6; c.stroke(tudo); c.fill(tudo);
+  // Nos coloridos, cada parte leva um risco em volta. No pretinho não há risco: é tudo uma silhueta só.
+  const parte = (q, w) => { if (pelo.linha) { c.strokeStyle = pelo.linha; c.lineWidth = 1.8; c.stroke(q); } c.fillStyle = w; c.fill(q); };
+  const dentroDe = (q, faz) => { c.save(); c.clip(q); faz(); c.restore(); };
+  const pintaRabo = () => { parte(rabo, pelo.rabo || pelo.pelo); if (pelo.marca) gomos.forEach((q, i) => { if (pelo.listras ? i % 3 === 1 || i === 9 : i > 7) { c.fillStyle = pelo.marca; c.fill(q); } }); };
+  const pintaPata = (q, w, manga) => { parte(q.pata, w); if (pelo.pe) dentroDe(q.pata, () => { c.fillStyle = pelo.pe; c.fill(q.meia); }); if (pelo.linha && w === pelo.pelo) dentroDe(corpo, () => { c.fillStyle = w; c.fill(q.une); }); if (pelo.marca) dentroDe(q.pata, () => { c.fillStyle = pelo.marca; c.fill(q.marca); }); if (manga) dentroDe(manga[1], () => { c.fillStyle = manga[2]; c.fill(q.une); }); };
+  const pinta = camada => { for (const [k, q, w] of pecas) if (k === camada) { if (w === 'rabo') pintaRabo(); else parte(q, w); } };
+  const vis = n => n[1] * CC + n[2] * CS, frenteR = vis(F), costas = visL(1, 0, 0) < -.3;
+
+  // Marcas do tronco: pontos na superfície, de cima para os lados. Só as que olham para quem vê.
+  const marcasDoCorpo = () => {
+    if (!pelo.marca) return; const df = p[0] - p[2], du = p[1] - p[3], dd = Math.hypot(df, du), af = df / dd, au = du / dd; c.fillStyle = pelo.marca;
+    const lugar = (k, a, raio) => { const b = Math.cos(a), m = Math.sin(a), rr = 12.5 + 2 * k; if (visL(-au * b, m, af * b) < 0) return; P = new Path2D(); bola(T(xf + df * k - au * b * rr, m * rr, xu + du * k + af * b * rr), raio); c.fill(P); };
+    if (pelo.listras) for (const k of [.22, .55, .9]) for (let i = -8; i <= 8; i++) lugar(k, PI + i * .24, 2.6 - Math.abs(i) * .17);
+    if (pelo.manchas) { lugar(.5, PI - .5, 7); lugar(.95, PI - 1.15, 4.6); lugar(.7, PI + .8, 5.6); }
+  };
+  // Um disco preso na cabeça: a é o giro, b a altura, em radianos. faz desenha com o centro em 0,0.
+  const disco = (a, b, raio, faz) => {
+    const cb = Math.cos(b), l = [Math.cos(a) * cb, Math.sin(a) * cb, Math.sin(b)], n = [0, 1, 2].map(q => l[0] * F[q] + l[1] * S[q] + l[2] * U[q]); if (vis(n) < .08) return;
+    const m = H(raio * l[0], raio * l[1], raio * l[2] + 1), i = dir(-Math.sin(a), Math.cos(a), 0), j = dir(-Math.cos(a) * Math.sin(b), -Math.sin(a) * Math.sin(b), cb);
+    c.save(); c.transform(i[0], i[1], j[0], j[1], m[0], m[1]); faz(); c.restore();
+  };
+  const oval = (x, y, rx, ry, w) => { c.fillStyle = w; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 2 * PI); c.fill(); };
+
+  const pintaCabeca = () => {
+    parte(cabeca, pelo.pelo);
+    // A parte de dentro da orelha fica presa na orelha, e a cabeça cobre a base dela. Sem isso, ela parece solta na testa.
+    if (pelo.orelha && pelo.linha) dentroDe(cabeca, () => { c.fillStyle = pelo.orelha; c.fill(pontas); });
+    if (frenteR > .05) dentroDe(pontas, () => { c.fillStyle = pelo.dentro; c.globalAlpha = suave(frenteR * 3); for (const o of orelhas) { c.beginPath(); c.moveTo(...o[0]); c.lineTo(...o[1]); c.lineTo(...o[2]); c.fill(); } });
+    P = new Path2D(); bola(H(0, 0, 1), 18.3); c.fillStyle = pelo.pelo; c.fill(P);
+    if (pelo.linha) dentroDe(cabeca, () => {
+      if (pelo.mascara) disco(0, -.22, 18.6, () => oval(0, 0, 12.5, 11.5, pelo.mascara));
+      if (pelo.focinho) disco(0, -.55, 18.6, () => oval(0, 0, 10, 7.5, pelo.focinho));
+      if (pelo.manchas) disco(-.5, .16, 18.4, () => oval(0, 0, 9.6, 11, pelo.marca));
+      if (pelo.listras) for (const a of [-.3, 0, .3]) disco(a, .95, 18.4, () => oval(0, 0, 1.5, 4, pelo.marca));
+    });
+    // Olhos: vistos de lado, eles se achatam sozinhos.
+    for (const l of [1, -1]) disco(l * .44, 0, 18.6, () => {
+      if (g.olho < .3) { c.strokeStyle = pelo.fecha; c.lineWidth = 1.7; c.beginPath(); c.arc(0, -2.4, 4.9, .5, PI - .5); c.stroke(); return; }
+      if (pelo.linha) oval(0, 0, 8.3, 8.8 * g.olho, pelo.linha);
+      oval(0, 0, 7.3, 7.8 * g.olho, pelo.olho); c.clip();
+      // Tonto: a pupila vira uma espiral que gira.
+      if (g.tonto > .5) { c.strokeStyle = '#0b0b0d'; c.lineWidth = 1.5; c.beginPath(); for (let k = 0; k < 26; k++) { const z = .4 + k * .24, an = k * .52 - g.tempo * 9; c.lineTo(Math.cos(an) * z, Math.sin(an) * z); } c.stroke(); return; }
+      const k = pelo.linha ? 1.12 : 1, ve = pelo.vesgo ? g.vesgo : 0, desce = pelo.tedio ? 2 : ve * 1.2, bc = g.boco, px = -l * (.6 + 3.3 * ve);
+      oval(px, -desce + 2.7 * bc, Math.min((1.5 + 3.9 * g.pupila) * k + (pelo.linha ? .9 : 0), 7.6 - 3.9 * ve), 4.6 + g.pupila - ve, '#0b0b0d'); oval(px + 1.2, 2.4 - desce * 1.6 + 2.7 * bc, 1.25, 1.25, '#fff');
+      // Cara de tédio: a pálpebra cobre a metade de cima. Ela abre quando ele caça.
+      if (pelo.tedio) { const y0 = .8 + 5 * Math.max(bc, lim(g.pupila * 1.6 - .6, 0, 1)); c.fillStyle = pelo.marca; c.fillRect(-9, y0, 18, 12); c.strokeStyle = pelo.linha; c.lineWidth = 1.1; c.beginPath(); c.moveTo(-9, y0); c.lineTo(9, y0); c.stroke(); }
+    });
+    if (frenteR < .15) return;
+    const m = H(20, 0, -6.5), i = dir(0, 1, 0), j = dir(0, 0, 1); c.save(); c.transform(i[0], i[1], j[0], j[1], m[0], m[1]);
+    oval(0, 1.2, 1.7, 1.1, pelo.nariz); const b = g.boca;
+    if (b > .08) {
+      oval(0, -2 - 4 * b, 4.6, 5.4 * b, '#7d2734'); c.clip(); oval(0, -2 - 7.6 * b, 3.4, 3.2 * b, '#f08a9b');
+      c.fillStyle = '#fff'; for (const l of [1, -1]) { c.beginPath(); c.moveTo(l * 1.2, 1); c.lineTo(l * 3.6, 1); c.lineTo(l * 2.4, -2.6 + .4 * b); c.fill(); }
+    } else if (pelo.boca === 'o' && g.olho > .3) { oval(0, -3.4, 1.9, 2.5, pelo.risco); oval(0, -3.7, 1, 1.5, '#e8606a'); }
+    else {
+      if (pelo.boca === 'lingua' && g.olho > .3) { oval(0, -4.2, 2.5, 3.2, pelo.risco); oval(0, -4.1, 1.8, 2.6, '#f2808c'); }
+      c.strokeStyle = pelo.risco; c.lineWidth = .9; c.beginPath(); c.moveTo(-3.4, -1.6); c.quadraticCurveTo(-1.7, -3.2, 0, -1.2); c.quadraticCurveTo(1.7, -3.2, 3.4, -1.6); c.stroke();
+    }
+    c.restore();
+  };
+
+  // Do mais longe para o mais perto.
+  if (costas) pintaCabeca(); else pintaRabo();
+  pinta(-1);
+  for (const q of patas) if (q.fundo < 0) pintaPata(q, pelo.longe);
+  parte(corpo, pelo.pelo); if (pelo.marca) dentroDe(corpo, marcasDoCorpo);
+  for (const q of patas) if (q.fundo >= 0 && !(q.frente && veste.corpo)) pintaPata(q, pelo.pelo);
+  if (costas && pelo.linha) { P = new Path2D(); bola(H(0, 0, 1), 17.7); c.fillStyle = pelo.pelo; c.fill(P); }   // tira o risco do pescoço de cima da cabeça
+  if (costas) pintaRabo();
+  pinta(3); if (veste.corpo) for (const q of patas) if (q.fundo >= 0 && q.frente) pintaPata(q, pelo.pelo, veste.corpo === 'vestido' && pecas[0]);
+  pinta(0); if (!costas) pintaCabeca(); pinta(1);
+
+  // Corações do carinho e estrelas da tontura, em volta da cabeça.
+  const [tx, ty] = H(0, 0, 0), solto = (cor, al, faz) => { c.globalAlpha = al; c.beginPath(); faz(); c.closePath(); c.strokeStyle = '#1c1a20'; c.lineWidth = 2; c.stroke(); c.fillStyle = cor; c.fill(); c.globalAlpha = 1; };
+  if (g.amor > .05) for (let i = 0; i < 3; i++) {
+    const f = (g.tempo * .55 + i / 3) % 1, x = tx + (i - 1) * 14 + Math.sin(f * 6) * 3, y = ty - 22 - f * 22, z = 3 + 2 * f;
+    solto('#ff6f91', g.amor * Math.sin(PI * f), () => { c.moveTo(x, y + z); c.bezierCurveTo(x - 2 * z, y - z * .4, x - z * .9, y - z * 1.7, x, y - z * .5); c.bezierCurveTo(x + z * .9, y - z * 1.7, x + 2 * z, y - z * .4, x, y + z); });
+  }
+  if (g.tonto > .05) for (let i = 0; i < 3; i++) {
+    const an = g.tempo * 5 + i * 2 * PI / 3, x = tx + Math.cos(an) * 21, y = ty - 25 + Math.sin(an) * 6;
+    solto('#ffd44d', g.tonto, () => { for (let k = 0; k < 10; k++) { const b = k * PI / 5 - PI / 2, z = k % 2 ? 2.1 : 4.8; c.lineTo(x + Math.cos(b) * z, y + Math.sin(b) * z); } });
+  }
+  if (g.aviso > .03) {
+    c.save(); c.globalAlpha = Math.min(1, g.aviso); c.translate(tx, ty - 32); c.scale(.7 + .3 * g.aviso, .7 + .3 * g.aviso);
+    c.beginPath(); c.roundRect(-32, -21, 64, 17, 8.5); c.moveTo(-4, -4.5); c.lineTo(0, 1); c.lineTo(4, -4.5); c.closePath(); c.strokeStyle = '#1c1a20'; c.lineWidth = 2.4; c.stroke(); c.fillStyle = '#fff'; c.fill();
+    c.fillStyle = '#1f6fc4'; c.font = 'bold 9.5px "Segoe UI", system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('versão nova', 0, -12.3); c.restore();
+  }
+  c.restore();
+  naCaixa(() => {
+    chapa('#5aa9e6', 0, [-44.5, -3], [44.5, -3], [38.5, 7.5], [-38.5, 7.5]); c.strokeStyle = '#a9d6f7'; c.lineWidth = 2; c.beginPath(); c.moveTo(-43.5, -2.6); c.lineTo(43.5, -2.6); c.stroke();
+    // A areia que voa quando ele cava e quando cobre.
+    if (g.acao === 'caixa' && (g.etapa === 1 || g.etapa === 3) && g.t > .3) for (let i = 0; i < 7; i++) {
+      const f = (g.t * 2.3 + i / 7) % 1, s = g.etapa === 1 ? -g.cs : g.cs; rola('#1c1a20', s * (24 + (i % 3 * 5 + 5) * f), -8 - (22 + i % 4 * 5) * 4 * f * (1 - f), 2.2, 2); rola('#ecd9ab', s * (24 + (i % 3 * 5 + 5) * f), -8 - (22 + i % 4 * 5) * 4 * f * (1 - f), 1.5, 1.3);
+    }
+  });
+}
+window.Gato3D = { novo, anda, desenha, CORES, GATOS };
+})();
+</script>
+<script>{
+if(/[?&]instalado/.test(location.search))document.documentElement.classList.add('instalado');
+const G=Gato3D,$=i=>document.getElementById(i),calmo=matchMedia('(prefers-reduced-motion:reduce)').matches,telas=[];
+const mede=c=>{const d=Math.min(2,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);return[g,w,h]};
+// Só desenha o que está à vista.
+const olho=new IntersectionObserver(l=>{for(const e of l)telas.find(t=>t.c===e.target).vis=e.isIntersecting});
+const tela=(c,faz)=>{telas.push({c,faz,vis:false});olho.observe(c)};
+let mx=null,my=null;addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY});
+// A turma: cada um fica sentado, e a cabeça acompanha a seta.
+const turma=['laranja','preto','siames','cinza','branco'].map((k,i)=>{const g=G.novo(0,0);g.calmo=true;g.gato=k;g.lado=i<2?1:-1;g.pisca=1+i;return g}),lim=(v,a,b)=>Math.max(a,Math.min(b,v));
+tela($('turma'),(c,dt)=>{const[g,w,h]=mede(c),r=c.getBoundingClientRect(),e=Math.min(h/125,w/5/72),chao=h*.8,passo=Math.min(w/5.3,170*e);
+ g.fillStyle='#1f6fc4';g.fillRect(0,chao-6*e,w,h);g.fillStyle='#5aa9e6';g.fillRect(0,chao-6*e,w,9*e);
+ turma.forEach((a,i)=>{a.x=w/2+(i-2)*passo;a.y=chao+6*e;const px=mx===null?w/2:mx-r.left,py=my===null?chao-60*e:my-r.top;g.fillStyle='#0d3d7455';g.beginPath();g.ellipse(a.x-4*e,a.y+3*e,30*e,7*e,0,0,7);g.fill();G.anda(a,dt,a.x+lim(px-a.x,-39*e,39*e),lim(py,a.y-100*e,a.y+20*e),false,e);a.amor=0;G.desenha(g,a,a.x,a.y,e)})});
+// O provador
+const p=G.novo(0,0);p.giro=.95;p.gato='laranja';p.veste={pescoco:'cachecol'};p.cor='azul';
+tela($('prova'),(c,dt)=>{const[g,w,h]=mede(c);G.anda(p,dt,0,0,false,1,'sentado');p.giro=.95+.35*Math.sin(p.tempo*.7);G.desenha(g,p,w/2,h*.86,Math.min(2.6,w/130))});
+const fila=(nome,itens,atual,muda)=>{const l=document.createElement('div'),b=document.createElement('b');l.className='linha';l.setAttribute('role','group');l.setAttribute('aria-label',nome);b.textContent=nome;l.append(b);const bs=itens.map(([k,n,cor])=>{const x=document.createElement('button');if(cor){x.className='cor';x.style.background=cor;x.setAttribute('aria-label',n)}else x.textContent=n;x.setAttribute('aria-pressed',k===atual);x.onclick=()=>{bs.forEach(y=>y.setAttribute('aria-pressed',y===x));muda(k);pinta(true)};l.append(x);return x});$('veste').append(l)};
+fila('Gatinho',[['preto','Pretinho'],['branco','Branco'],['cinza','Cinza'],['laranja','Laranja'],['siames','Siamês']],'laranja',k=>p.gato=ic.gato=k);
+fila('Pescoço',[['','Nada'],['cachecol','Cachecol'],['gravata','Gravata'],['borboleta','Gravata-borboleta']],'cachecol',k=>p.veste.pescoco=k);
+fila('Cabeça',[['','Nada'],['laco','Lacinho']],'',k=>p.veste.cabeca=k);
+fila('Corpo',[['','Nada'],['vestido','Vestidinho'],['saia','Sainha']],'',k=>p.veste.corpo=k);
+fila('Cor',Object.keys(G.CORES).map(k=>[k,k,G.CORES[k][0]]),'azul',k=>p.cor=k);
+const ic=G.novo(0,0);ic.giro=Math.PI/2;ic.gato='laranja';tela($('icone'),(c,dt)=>{const[g]=mede(c);G.anda(ic,dt,0,0,false,1,'sentado');G.desenha(g,ic,18,53,.68)});
+// As brincadeiras. seta: onde a seta fica, no tempo t.
+const seta=(g,x,y,ap)=>{g.save();g.translate(x,y);g.scale(ap?1.15:1.4,ap?1.15:1.4);g.beginPath();for(const q of[[0,0],[0,16],[4,12.4],[6.8,18.6],[9.6,17.4],[6.9,11.4],[12,11.2]])g.lineTo(...q);g.closePath();g.lineJoin='round';g.strokeStyle='#fff';g.lineWidth=3.4;g.stroke();g.fillStyle='#221a2b';g.fill();g.restore()};
+const J=[['patada','laranja','Um tapinha','Clique perto dele.',t=>[62,-62,t%1.3<.25]],['tapas','cinza','Vários tapas','Clique várias vezes seguidas. Ele fica em pé.',t=>[58,-74,t%.2<.1]],['carinho','siames','Carinho','Passe o mouse bem devagar em cima dele.',t=>[22*Math.sin(t*2.4),-62]],['tonto','branco','Tontura','Gire o mouse depressa em volta dele.',t=>[72*Math.cos(t*8),-48+42*Math.sin(t*8)]],['ataque','preto','Ataque','Pare o mouse por uns segundos. Às vezes ele pula em cima.',t=>[74,-30]],['correndo','laranja','Laser','Às vezes ele acha que a seta é um laser e sai correndo.',t=>[74+8*Math.sin(t*9),-14+7*Math.sin(t*13)]],['deitado','branco','Soneca','Deixe o mouse quieto. Ele boceja e dorme.'],['caixa','preto','Caixinha de areia','Depois de dormir um tempo, ele acorda apertado.']];
+for(const[f,k,n,txt,onde]of J){const a=document.createElement('article'),c=document.createElement('canvas'),h=document.createElement('h3'),d=document.createElement('p');c.setAttribute('role','img');c.setAttribute('aria-label',n);h.textContent=n;d.textContent=txt;a.append(c,h,d);$('jogos').append(a);const g=G.novo(0,0);g.gato=k;g.giro=f==='correndo'?.15:f==='carinho'?1.2:.6;let t=0;
+ tela(c,(c,dt)=>{t+=dt;const[q,w,h]=mede(c),e=Math.min(1.35,w/190);G.anda(g,dt,0,0,false,1,f);const x=w/2-({tapas:4,correndo:-14}[f]??(onde&&f!=='carinho'&&f!=='tonto'?16:0))*e,y=h*.8;G.desenha(q,g,x,y,e);if(onde){const s=onde(t);seta(q,x+s[0]*e,y+s[1]*e,s[2])}})}
+$('copiar').onclick=async e=>{const b=e.target;try{await navigator.clipboard.writeText($('pedido').textContent);b.textContent='Copiado'}catch{getSelection().selectAllChildren($('pedido'));b.textContent='Selecionado: aperte Ctrl + C'}setTimeout(()=>b.textContent='Copiar o pedido',2500)};
+let ult=0;const pinta=forca=>{for(const t of telas)if(t.vis||forca)t.faz(t.c,forca?.001:t.dt)};
+const roda=z=>{const dt=Math.min(.05,(z-ult)/1000||.016);if(z-ult>14){ult=z;for(const t of telas)t.dt=dt;pinta()}requestAnimationFrame(roda)};
+// Com "menos movimento" ligado no sistema, cada desenho fica parado num bom momento.
+if(calmo){for(let i=0;i<70;i++)for(const t of telas)t.faz(t.c,.016);addEventListener('resize',()=>pinta(true))}else requestAnimationFrame(roda);
+}</script></body></html>
