@@ -38,7 +38,8 @@ static class Testar
     // Clica nas opções do menu, abre outra janela e vê se a escolha voltou. O arquivo do usuário é guardado antes e devolvido no fim.
     static void Menu()
     {
-        string arq = System.IO.Path.Combine(System.Windows.Forms.Application.StartupPath, "gatinho.txt"); byte[] meu = System.IO.File.Exists(arq) ? System.IO.File.ReadAllBytes(arq) : null;
+        // Um arquivo só do teste: as escolhas do usuário ficam em bin/gatinho.txt, e o teste não encosta nelas.
+        string arq = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "gatinho-teste-" + Guid.NewGuid().ToString("N") + ".txt"); Janela.Arquivo = arq;
         try
         {
             System.IO.File.Delete(arq);
@@ -49,26 +50,26 @@ static class Testar
                 Action<Janela> fecha = j => { ((System.Windows.Forms.NotifyIcon)Campo(j, "bandeja")).Dispose(); j.Dispose(); };
                 var a = abre(); Conferir("abre sem adereço na primeira vez", le(a) == "tudo:claude,preto,,,,vermelho,0.85");
                 int marcas = 0;
-                foreach (var par in new[] { "Gatinho/Siamês", "Pescoço/Gravata", "Pescoço/Cachecol", "Cabeça/Lacinho", "Corpo/Sainha", "Cor/Roxo", "Tamanho/Grande", "Onde aparece/Em todos, menos os da lista" })
+                foreach (var par in new[] { "Gatinho/Siamês", "Pescoço/Gravata", "Pescoço/Cachecol", "Cabeça/Lacinho", "Corpo/Sainha", "Cor/Roxo", "Tamanho/Grande", "Onde aparece/Em todos, menos os da lista", "Derrubar a setinha/Nunca" })
                 {
                     var n = par.Split('/'); var menu = ((System.Windows.Forms.NotifyIcon)Campo(a, "bandeja")).ContextMenuStrip;
                     foreach (System.Windows.Forms.ToolStripItem p in menu.Items) if (p.Text == n[0]) foreach (System.Windows.Forms.ToolStripMenuItem q in ((System.Windows.Forms.ToolStripMenuItem)p).DropDownItems) if (q.Text == n[1]) q.PerformClick();
                 }
                 foreach (System.Windows.Forms.ToolStripItem p in ((System.Windows.Forms.NotifyIcon)Campo(a, "bandeja")).ContextMenuStrip.Items)
                     if (p is System.Windows.Forms.ToolStripMenuItem) foreach (System.Windows.Forms.ToolStripMenuItem q in ((System.Windows.Forms.ToolStripMenuItem)p).DropDownItems) if (q.Checked) marcas++;
-                string certo = "menos:claude,siames,cachecol,laco,saia,roxo,1.25"; Conferir("o menu muda a roupa, com uma marca por lista", le(a) == certo && marcas == 7);
+                string certo = "menos:claude,siames,cachecol,laco,saia,roxo,1.25"; Conferir("o menu muda a roupa, com uma marca por lista", le(a) == certo && marcas == 8 && !(bool)Campo(a, "derruba"));
                 // A lista de programas: mostra o marcado, e o clique tira e põe de volta.
                 var lista = new System.Windows.Forms.ToolStripMenuItem(); typeof(Janela).GetMethod("ListarProgramas", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(a, new object[] { lista });
                 System.Windows.Forms.ToolStripMenuItem cl = null; foreach (System.Windows.Forms.ToolStripMenuItem x in lista.DropDownItems) if ((string)x.Tag == "claude") cl = x;
                 bool marcado = cl != null && cl.Checked; cl.PerformClick(); bool saiu = le(a).StartsWith("menos:,"); cl.PerformClick();
                 Conferir("a lista de programas marca e desmarca (" + lista.DropDownItems.Count + " programas)", marcado && saiu && le(a) == certo); fecha(a);
-                var b = abre(); Conferir("lembra a escolha ao reabrir", le(b) == certo);
+                var b = abre(); Conferir("lembra a escolha ao reabrir", le(b) == certo && !(bool)Campo(b, "derruba"));
                 typeof(Janela).GetMethod("Avisar", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(b, new object[] { "9.9" }); typeof(Janela).GetMethod("Avisar", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(b, new object[] { "9.10" });
                 var mb = ((System.Windows.Forms.NotifyIcon)Campo(b, "bandeja")).ContextMenuStrip; Conferir("a versão nova entra no menu uma vez só", mb.Items[0].Text == "Baixar a versão 9.10" && mb.Items[1].Text == "Pausar"); fecha(b);
                 System.IO.File.WriteAllText(arq, "onde=lua\ngatinho=dragao\ntamanho=99\ncor=abacate\nlixo\npescoco=cachecol"); var c = abre(); Conferir("ignora valor estranho no arquivo", le(c) == "tudo:claude,preto,cachecol,,,vermelho,0.85"); fecha(c);
             }
         }
-        finally { if (meu != null) System.IO.File.WriteAllBytes(arq, meu); else System.IO.File.Delete(arq); }
+        finally { System.IO.File.Delete(arq); }
     }
     static readonly Veste[] Roupas = {
         new Veste { Pescoco = "cachecol" }, new Veste { Pescoco = "gravata", Cor = "azul" }, new Veste { Pescoco = "borboleta" }, new Veste { Cabeca = "laco", Cor = "rosa" },
@@ -83,7 +84,7 @@ static class Testar
     // Ataque, tontura e carinho, com um mouse de mentira. Cada quadro tem de caber na janela, com roupa e em qualquer lado.
     static void Brincadeiras()
     {
-        bool corta = false; int n = 0; double pula = 0;
+        bool corta = false; int n = 0; double pula = 0; Cerebro.Rondas = 0; Cerebro.Manhas = false;
         Func<Cerebro, double, Func<double, PointF>, List<Acao>> brinca = (k, seg, rato) =>
         {
             var l = new List<Acao> { k.Acao }; double[] a = null;
@@ -121,6 +122,23 @@ static class Testar
         };
         var um = bate(0); var seis = bate(12); Conferir("um clique, um tapa sentado", um[0] == 1 && um[1] == 0 && um[3] == 1);
         Conferir("seis cliques, " + seis[0] + " tapas, em pé e com as duas patas", seis[0] == 6 && seis[1] == 1 && seis[2] == 2 && seis[3] == 1);
+        // O tapa vai até a seta: no auge dele, há pata no ponto da seta, e antes do clique não havia. Embaixo, ele bate sentado; acima da cabeça, em pé.
+        string erra = ""; foreach (var alvo in new[] { new[] { 46, -38, 0 }, new[] { 38, 4, 0 }, new[] { 4, 12, 0 }, new[] { -34, 6, 0 }, new[] { 34, -78, 1 } })
+        {
+            var k = new Cerebro(500, 500) { Calmo = true }; for (int i = 0; i < 50; i++) k.Passo(1 / 60.0, 500 + alvo[0], 500 + alvo[1], false, 1);
+            Func<bool> tem = () => { var z = Desenho.Pes(1); using (var b = Foto(k, 1)) return b.GetPixel(z.X + alvo[0], z.Y + alvo[1]).A > 200; };
+            bool havia = tem(), toca = false, em = false; for (int i = 0; i < 60; i++) { k.Passo(1 / 60.0, 500 + alvo[0], 500 + alvo[1], i == 0, 1); if (k.Pata > .95) toca |= tem(); em |= k.EmPeso > .5; }
+            if (havia || !toca || em != (alvo[2] == 1)) erra += " " + alvo[0] + "," + alvo[1] + (havia ? " já tinha" : !toca ? " não chega" : " pose");
+        }
+        Conferir("o tapa chega na seta, em cima e embaixo" + erra, erra == "");
+        // As marcas das costas continuam à vista quando ele para: conta os pontos da cor da marca, sem o rabo, andando e sentado.
+        foreach (string cor in new[] { "laranja", "cinza", "branco" })
+        {
+            var k = new Cerebro(500, 500) { Calmo = true, Veste = new Veste { Gato = cor } }; var tinta = Pelo.Turma[cor].Marca;
+            Func<int> tintas = () => { int n1 = 0; var z = Desenho.Pes(1); using (var b = Foto(k, 1)) for (int x = z.X - 18; x < z.X + 18; x++) for (int y = z.Y - 46; y < z.Y - 6; y++) { var w = b.GetPixel(x, y); if (Math.Abs(w.R - tinta.R) + Math.Abs(w.G - tinta.G) + Math.Abs(w.B - tinta.B) < 12) n1++; } return n1; };
+            double mx = 550; for (int i = 0; i < 90; i++) { mx += 1.5; k.Passo(1 / 60.0, mx, 462, false, 1); } int anda = tintas(), menor = 9999; for (int i = 0; i < 90; i++) { k.Passo(1 / 60.0, mx, 462, false, 1); menor = Math.Min(menor, tintas()); }
+            Conferir("as marcas ficam quando ele para, " + cor + " (andando " + anda + ", menor parado " + menor + ")", anda > 30 && menor > anda * .2);     // sentado, a listra é curta de propósito: comprida, parecia costela
+        }
         int vezesEmPe = 0; for (int z = 0; z < 400; z++) { var k = new Cerebro(500, 500); System.Threading.Thread.SpinWait(1); for (int i = 0; i < 30; i++) k.Passo(1 / 60.0, 550, 462, i == 0, 1); if (k.EmPeso > .5) vezesEmPe++; if (z % 20 == 0) System.Threading.Thread.Sleep(16); }
         Conferir("às vezes um clique só faz ele ficar em pé (" + vezesEmPe + " em 400)", vezesEmPe > 0 && vezesEmPe < 300);
         // Laser: persegue a própria seta, bem mais rápido; bate nela quando alcança; depois para e descansa.
@@ -136,7 +154,7 @@ static class Testar
             for (double t = 0; t < seg; t += 1 / 60.0)
             {
                 var m = rato(t); k.Passo(1 / 60.0, m.X, m.Y, t == 0, 1, true); string q = k.Acao != Acao.Arrasto ? "" : k.Puxando ? "P" : "E"; if (q != "" && !o.EndsWith(q)) o += q;
-                if (k.Acao == Acao.Arrasto && k.T > .5) longe = Math.Max(longe, Math.Abs(Math.Abs(m.X - k.X) - 46) + Math.Abs(k.Y - m.Y - 20)); if (k.Acao != Acao.Arrasto) solto++;
+                if (k.Acao == Acao.Arrasto && k.T > .5) longe = Math.Max(longe, Math.Abs(m.X - k.X - 42 * Math.Cos(k.Giro)) + Math.Abs(k.Y - m.Y - 8 + 42 * Math.Sin(k.Giro) * Math.Sin(.38))); if (k.Acao != Acao.Arrasto) solto++;
                 if (a != null) for (int j = 0; j < a.Length; j++) pula = Math.Max(pula, Math.Abs(a[j] - k.P[j])); a = (double[])k.P.Clone();
                 if (n++ % 5 == 0) { k.Veste = Roupas[n / 5 % Roupas.Length]; using (var b = Foto(k, 0.85f)) corta |= Cortado(b); }
             }
@@ -150,9 +168,81 @@ static class Testar
         }
         c = new Cerebro(500, 500); string dv = arrasta(c, 14, t => new PointF((float)(550 + 150 * t), 462)); Conferir("num arrasto comprido, ele dá a volta sozinho: " + dv, dv.StartsWith("EPE"));
         c = new Cerebro(500, 500) { Calmo = true }; dv = arrasta(c, 3, t => new PointF(550, (float)(462 - 200 * t))); Conferir("para cima, ele vai junto: " + dv, dv == "E");
-        c = new Cerebro(500, 500); dv = arrasta(c, 6, t => new PointF((float)(550 + 90 * Math.Cos(t * 9)), (float)(462 + 70 * Math.Sin(t * 9)))); Conferir("arrastando em roda, não fica tonto: " + dv, c.Acao != Acao.Tonto);
+        c = new Cerebro(500, 500); dv = arrasta(c, 6, t => new PointF((float)(550 + 90 * Math.Cos(t * 9)), (float)(462 + 70 * Math.Sin(t * 9)))); Conferir("arrastando depressa em roda, ele não solta nem fica tonto: " + dv, c.Acao != Acao.Tonto && !dv.Contains("solto"));
         c = new Cerebro(500, 500) { Calmo = true }; dv = arrasta(c, 2, t => new PointF(550 + (t > .1 ? 6 : 0), 462)); Conferir("botão apertado sem arrastar não conta", dv.StartsWith(" ") && !c.Leva);
         c = new Cerebro(500, 500) { Calmo = true, Tela = new RectangleF(0, 0, 1920, 1080) }; arrasta(c, 4, t => new PointF((float)Math.Max(30, 550 - 200 * t), 462)); dv = arrasta(c, 2, t => new PointF((float)Math.Min(300, 30 + 200 * t), 462)); Conferir("na beira da tela, ele fica do lado que cabe", c.X > 0 && c.X < 1920);
+        // Coelhadinha: o mouse mexe perto das patas. Ele agarra por baixo, solta quando o mouse para ou foge, e descansa depois.
+        c = new Cerebro(500, 500); s = brinca(c, 4, t => new PointF((float)(510 + 14 * Math.Sin(t * 9)), 492)); bool vira = c.Rola > .9 && c.Acao == Acao.Coelho; s.AddRange(brinca(c, 3.2, t => new PointF(510, 460)));
+        Conferir("coelhadinha com o mouse embaixo, e solta quando ele para: " + string.Join(" ", s), vira && c.Acao != Acao.Coelho && c.Rola < .05);
+        c = new Cerebro(500, 500); brinca(c, 1.5, t => new PointF((float)(510 + 14 * Math.Sin(t * 9)), 492)); vira = c.Acao == Acao.Coelho; brinca(c, 2, t => new PointF(1300, 460)); Conferir("larga a coelhadinha se o mouse foge", vira && c.X > 1000);
+        c = new Cerebro(500, 500); s = brinca(c, 3, t => new PointF((float)(500 + 25 * Math.Sin(t * 4)), 440)); Conferir("carinho na cabeça não vira coelhadinha", !s.Contains(Acao.Coelho) && c.Amor > .9);
+        // As voltinhas: ele passa por todos os lados do mouse, sem salto, e acaba no bote.
+        foreach (int lado in new[] { -1, 1 })
+        {
+            c = new Cerebro(550 + 50 * lado, 500) { Calmo = true }; brinca(c, 1, t => new PointF(550, 462)); c.Comecar(Acao.Ronda, 550, 462, 1); int quadros = 0; double ox = c.X, oy = c.Y, passo = 0;
+            s = brinca(c, 11, t => { passo = Math.Max(passo, Math.Abs(c.X - ox) + Math.Abs(c.Y - oy)); ox = c.X; oy = c.Y; if (c.Acao == Acao.Ronda) quadros |= (c.X > 550 ? 1 : 2) << (c.Y > 474 ? 2 : 0); return new PointF(550, 462); });
+            Conferir("dá voltinhas e ataca (maior passo " + passo.ToString("0.0") + "): " + string.Join(" ", s), string.Join(" ", s).StartsWith("Ronda Tocaia Bote Sentado") && quadros == 15 && passo < 8);
+        }
+        c = new Cerebro(500, 500) { Calmo = true }; brinca(c, 1, t => new PointF(550, 462)); c.Comecar(Acao.Ronda, 550, 462, 1); s = brinca(c, 4, t => new PointF(t < 1 ? 550 : 1200, 462)); Conferir("larga as voltinhas se o mouse foge", !s.Contains(Acao.Bote) && c.X > 1000);
+        // A mesa: a seta anda até a beira e cai. A mão no mouse, um clique ou a opção desligada param na hora.
+        foreach (double e in new[] { .6, .85, 1.25 }) foreach (int lado in new[] { -1, 1 })
+        {
+            double mx = 900, my = 462, de = my, corre = 0; c = new Cerebro(mx + 50 * e * lado, my + 38 * e) { Calmo = true, PodeDerrubar = true, Tela = new RectangleF(0, 0, 1920, 1080) }; bool cabe = true;
+            for (int i = 0; i < 60; i++) c.Passo(1 / 60.0, mx, my, false, e); c.Comecar(Acao.Mesa, mx, my, e); int fim = 0;
+            for (int i = 0; i < 480 && c.Acao == Acao.Mesa; i++) { c.Passo(1 / 60.0, mx, my, false, e); if (c.Move) { corre = Math.Max(corre, Math.Abs(c.PedeX - mx)); mx = c.PedeX; my = c.PedeY; } fim = i; if (i % 5 == 0) { c.Veste = Roupas[i / 5 % Roupas.Length]; using (var b = Foto(c, (float)e)) cabe &= !Cortado(b); } }
+            Conferir("derruba a seta (escala " + e + ", lado " + lado + "): caiu " + (int)(my - de) + " em " + (fim / 60.0).ToString("0.0") + " s", Math.Abs(my - de - 130 * e) < 3 && (mx - 900) * lado < 0 && c.Acao == Acao.Sentado && !c.Move && cabe && corre < 14);
+        }
+        bool insiste = false; for (int caso = 0; caso < 4; caso++) foreach (int quando in new[] { 20, 90, 150, 200, 215 })
+        {
+            double mx = 900, my = 462; c = new Cerebro(850, 500) { Calmo = true, PodeDerrubar = true, Tela = new RectangleF(0, 0, 1920, 1080) }; for (int i = 0; i < 60; i++) c.Passo(1 / 60.0, mx, my, false, 1); c.Comecar(Acao.Mesa, mx, my, 1); bool teima = false;
+            for (int i = 0; i < 300; i++)
+            {
+                if (i == quando) { if (caso == 0) mx += 5; if (caso == 3) c.PodeDerrubar = false; }
+                c.Passo(1 / 60.0, mx, my, caso == 1 && i == quando, 1, caso == 2 && i >= quando); if (c.Move) { mx = c.PedeX; my = c.PedeY; } if (i >= quando) teima |= c.Move;
+            }
+            insiste |= teima || c.Acao == Acao.Mesa;
+        }
+        Conferir("para de mexer na seta com a mão, o clique, o botão ou a opção desligada", !insiste);
+        // Sozinho: só depois de 12 segundos com o mouse sem mexer, e nunca com a opção desligada.
+        Func<bool, double, double> espera = (pode, treme) =>
+        {
+            c = new Cerebro(100, 500) { PodeDerrubar = pode, Tela = new RectangleF(0, 0, 1920, 1080) };
+            for (int i = 0; i < 60 * 60; i++) { c.Passo(1 / 60.0, 900 + (treme > 0 && i % 60 == 0 ? treme : 0), 462, false, 1); if (c.Acao == Acao.Mesa) return i / 60.0; } return -1;
+        };
+        double quandoVem = 0; for (int i = 0; i < 12; i++) { double v = espera(true, 0); quandoVem = v < 0 ? 999 : Math.Max(quandoVem, v); if (v < 12) quandoVem = 999; } Conferir("sobe na mesa sozinho (12 vezes) em até " + quandoVem.ToString("0.0") + " s", quandoVem >= 12 && quandoVem < 30);
+        Conferir("sem a mesa: opção desligada ou mouse em uso", espera(false, 0) < 0 && espera(true, 3) < 0);
+        // A trama: vem antes da mesa. A mão no mouse desmancha o plano.
+        c = new Cerebro(500, 500) { Calmo = true, PodeDerrubar = true }; brinca(c, 1, t => new PointF(550, 462)); c.Comecar(Acao.Trama, 550, 462, 1); s = brinca(c, 4, t => new PointF(550, 462)); bool cara = c.Malicia > .95; s = brinca(c, 1, t => new PointF(550, 462)); Conferir("trama antes de subir na mesa: " + string.Join(" ", s), cara && s.Contains(Acao.Mesa));
+        c = new Cerebro(500, 500) { Calmo = true, PodeDerrubar = true }; brinca(c, 1, t => new PointF(550, 462)); c.Comecar(Acao.Trama, 550, 462, 1); s = brinca(c, 6, t => new PointF(t < 2 ? 550 : 1000, 462)); Conferir("desmancha o plano se o mouse mexe", !s.Contains(Acao.Mesa) && c.X > 900 && c.Malicia < .05);
+        // Atrás do rabo, espiar e pãozinho.
+        c = new Cerebro(500, 500) { Calmo = true }; brinca(c, 1, t => new PointF(550, 462)); c.Comecar(Acao.Rodopio, 550, 462, 1); double voltas = 0, g1 = c.Giro; s = brinca(c, 6, t => { voltas += Math.Abs(Math.Atan2(Math.Sin(c.Giro - g1), Math.Cos(c.Giro - g1))); g1 = c.Giro; return new PointF(550, 462); });
+        Conferir("corre atrás do rabo e fica tonto: " + string.Join(" ", s) + ", " + (voltas / 2 / Math.PI).ToString("0.0") + " voltas", string.Join(" ", s).StartsWith("Rodopio Tonto Sentado") && voltas > 15 && Math.Abs(c.X - 500) < 60);
+        c = new Cerebro(500, 800) { Calmo = true, Tela = new RectangleF(0, 0, 1920, 1080) }; brinca(c, 1, t => new PointF(550, 762)); c.Comecar(Acao.Espia, 550, 762, 1); double some = 0, vaza = 0;
+        for (int i = 0; i < 540; i++) { c.Passo(1 / 60.0, 550, 762, false, 1); some = Math.Max(some, c.Y); if (i % 6 == 0 && !double.IsNaN(c.Beira)) { var pe = Desenho.Pes(1); using (var b = Foto(c, 1)) { int corteY = pe.Y + (int)(c.Beira - Math.Round(c.Y)) + 2; for (int y = Math.Max(0, corteY); y < b.Height; y += 3) for (int x = 0; x < b.Width; x += 3) if (b.GetPixel(x, y).A > 0) vaza++; } } }
+        Conferir("espia na beira da tela e volta, sem vazar para fora", some == 1176 && vaza == 0 && c.Y < 1080 && c.Acao != Acao.Espia && double.IsNaN(c.Beira));
+        c = new Cerebro(500, 800) { Calmo = true, Tela = new RectangleF(0, 0, 1920, 1080) }; brinca(c, 1, t => new PointF(550, 762)); c.Comecar(Acao.Espia, 550, 762, 1); brinca(c, 6, t => new PointF(t < 2.5 ? 550 : 1200, 400)); Conferir("larga a espiada se o mouse foge", c.X > 1000 && c.Y < 500);
+        Cerebro.Manhas = true; var viu = new Dictionary<Acao, int>(); foreach (var a in new[] { Acao.Rodopio, Acao.Espia, Acao.Massa }) viu[a] = 0; for (int k = 0; k < 120; k++) { c = new Cerebro(100, 500) { Tela = new RectangleF(0, 0, 1920, 1080) }; var antes = c.Acao; for (int i = 0; i < 900; i++) { c.Passo(1 / 30.0, 900, 462, false, 1); if (c.Acao != antes && viu.ContainsKey(c.Acao)) viu[c.Acao]++; antes = c.Acao; } } Cerebro.Manhas = false;
+        Conferir("em 120 paradas, faz sozinho: rabo " + viu[Acao.Rodopio] + ", espia " + viu[Acao.Espia] + ", pãozinho " + viu[Acao.Massa], viu[Acao.Rodopio] > 2 && viu[Acao.Espia] > 5 && viu[Acao.Massa] > 5);
+        // Dez minutos com o mouse largado: a seta cai uma vez só. Com a mão mexendo o mouse a cada 2 minutos, cai mais vezes, e uma parte vem da soneca.
+        // A derrubada que vem da soneca é rara: em 8 rodadas ela às vezes não aparece. Por isso, em uso são 24.
+        Func<bool, int, int[]> conta = (maoMexe, rodadas) =>
+        {
+            int cai = 0, soneca = 0; for (int k = 0; k < rodadas; k++)
+            {
+                double mx = 900, my = 462; bool dormiu = false; var antes = Acao.Sentado; c = new Cerebro(100, 500) { PodeDerrubar = true, Tela = new RectangleF(0, 0, 1920, 1080) };
+                for (int i = 0; i < 30 * 600; i++)
+                {
+                    if (maoMexe && i % 3600 == 3599) { mx = mx > 900 ? 500 : 1300; my = 462; } c.Passo(1 / 30.0, mx, my, false, 1); if (c.Move) { mx = c.PedeX; my = c.PedeY; }
+                    if (c.Acao == Acao.Dormindo) dormiu = true; else if (c.Acao == Acao.Andando) dormiu = false; if (c.Acao == Acao.Mesa && antes != Acao.Mesa) { cai++; if (dormiu) soneca++; } antes = c.Acao;
+                }
+            }
+            return new[] { cai, soneca };
+        };
+        var largado = conta(false, 8); var usado = conta(true, 24); Conferir("em rodadas de 10 minutos: largado " + largado[0] + " em 8, em uso " + usado[0] + " em 24" + " (da soneca " + usado[1] + ")", largado[0] == 8 && usado[0] >= 78 && usado[0] <= 120 && usado[1] > 0);
+        // O mouse no nariz: vesguinho, qualquer um. Fora dele, não.
+        c = new Cerebro(500, 500) { Calmo = true }; Rodar(c, 1, 505, 447, false); double melhor = 0, my0 = 0; for (int y = 425; y < 475; y += 3) { var k = new Cerebro(500, 500) { Calmo = true }; Rodar(k, 1.5, 508, y, false); if (k.Nariz > melhor) { melhor = k.Nariz; my0 = y; } }
+        c = new Cerebro(500, 500) { Calmo = true }; Rodar(c, 2, 508, my0, false); double vn = c.Nariz; Rodar(c, 1, 560, my0, false); Conferir("fica vesguinho com o mouse no nariz, e só ali (altura " + my0 + ")", melhor > .9 && vn > .9 && c.Nariz < .1);
+        int aberta = 0; for (int i = 0; i < 60 * 120; i++) { c.Passo(1 / 60.0, 560, my0, false, 1); if (c.Solta < 0) aberta++; } Conferir("a boca fica fechada quase sempre (aberta " + aberta / 60 + " s em 120)", aberta > 60 && aberta < 60 * 12);
         // Caixinha: depois de dormir bastante, ele vai, usa, cobre, volta ao mesmo lugar, e dorme outra vez.
         c = new Cerebro(500, 500) { Tela = new RectangleF(0, 0, 1920, 1080) }; s = brinca(c, 80, t => new PointF(550, 462)); string cs = string.Join(" ", s);
         Conferir("depois de dormir, vai à caixinha uma vez só: " + cs, cs.EndsWith("Dormindo Acordando Sentado Caixa Sentado Bocejo Dormindo") && Math.Abs(c.X - 512) < 40 && c.Caixa == 0);

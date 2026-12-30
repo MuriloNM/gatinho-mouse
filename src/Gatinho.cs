@@ -1,5 +1,5 @@
 // O gatinho que segue o mouse: uma janela transparente por cima da tela, que deixa todo clique passar.
-// Só lê a posição do mouse, o formato da seta e se um botão está apertado. Não lê teclado. Usa a rede só para ver se há versão nova, ao abrir e uma vez por dia (classe Versao).
+// Lê a posição do mouse, o formato da seta e se um botão está apertado. Move a seta só na brincadeira da mesa, com o mouse parado há 12 segundos; o menu desliga. Não lê teclado. Usa a rede só para ver se há versão nova, ao abrir e uma vez por dia (classe Versao).
 // Na primeira vez, abre a página de boas-vindas no navegador.
 // Grava um arquivo só, o gatinho.txt, ao lado do programa: onde aparece, em quais programas, qual gatinho, o tamanho e o que ele veste.
 using System;
@@ -13,7 +13,7 @@ using System.Windows.Forms;
 // A versão nova: pergunta à página do GitHub qual é a última. Não manda nenhum dado do usuário e não baixa nada sozinho.
 public static class Versao
 {
-    public const string Atual = "1.5", Pagina = "https://github.com/MuriloNM/gatinho-mouse/releases/latest", BoasVindas = "https://murilonm.github.io/gatinho-mouse/?instalado";
+    public const string Atual = "1.6", Pagina = "https://github.com/MuriloNM/gatinho-mouse/releases/latest", BoasVindas = "https://murilonm.github.io/gatinho-mouse/?instalado";
     public static void Abrir(string pagina) { try { System.Diagnostics.Process.Start(pagina); } catch (Exception) { } }     // no navegador do usuário
     // Compara dois números de versão. Texto estranho não é versão nova.
     public static string MaisNova(string endereco, string atual)
@@ -42,6 +42,7 @@ static class Win
     [StructLayout(LayoutKind.Sequential, Pack = 1)] public struct BLEND { public byte Op, Flags, Alfa, Formato; }
     [DllImport("user32.dll")] public static extern IntPtr SetProcessDpiAwarenessContext(IntPtr v);
     [DllImport("user32.dll")] public static extern bool GetCursorPos(out PT p);
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [StructLayout(LayoutKind.Sequential)] public struct SETA { public int Tam, Estado; public IntPtr Qual; public PT Onde; }
     [DllImport("user32.dll")] static extern bool GetCursorInfo(ref SETA s);
     [DllImport("user32.dll")] static extern IntPtr LoadCursor(IntPtr h, IntPtr n);
@@ -80,7 +81,7 @@ class Janela : Form
     string onde = "tudo";               // so: só nos programas da lista; menos: em todos, menos os da lista; tudo: em todo lugar
     readonly System.Collections.Generic.List<string> lugares = new System.Collections.Generic.List<string> { "claude" };
     IntPtr dentro;                     // no modo "so", a janela em que ele está
-    bool apertado, texto, escondido, pausado;
+    bool apertado, texto, escondido, pausado, derruba = true;     // derruba: ele pode empurrar a seta
     bool recebido;                     // a página de boas-vindas já abriu uma vez
     string nova;                       // a versão nova, se há uma
     volatile int ritmo = 1; volatile bool acabou;
@@ -107,6 +108,7 @@ class Janela : Form
         Escolha(menu, "Onde aparece", onde, x => { onde = x; checagem = 0; }, "so", "Só nos programas da lista", "menos", "Em todos, menos os da lista", "tudo", "Em todo lugar");
         var lista = new ToolStripMenuItem("Programas da lista"); lista.DropDownItems.Add("..."); lista.DropDownOpening += delegate { ListarProgramas(lista); }; menu.Items.Add(lista);
         Escolha(menu, "Tamanho", tamanho.ToString(Ponto), x => tamanho = double.Parse(x, Ponto), "0.6", "Pequeno", "0.85", "Médio", "1.25", "Grande");
+        Escolha(menu, "Derrubar a setinha", derruba ? "sim" : "nao", x => derruba = x == "sim", "sim", "De vez em quando", "nao", "Nunca");
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Como brincar", null, delegate { Versao.Abrir(Versao.BoasVindas); });
         menu.Items.Add("Fechar", null, delegate { Close(); });
@@ -114,7 +116,7 @@ class Janela : Form
     }
 
     static readonly System.Globalization.CultureInfo Ponto = System.Globalization.CultureInfo.InvariantCulture;
-    static readonly string Arquivo = System.IO.Path.Combine(Application.StartupPath, "gatinho.txt");
+    public static string Arquivo = System.IO.Path.Combine(Application.StartupPath, "gatinho.txt");
 
     // Um submenu com uma marca só. itens: valor e nome, aos pares.
     void Escolha(ContextMenuStrip menu, string nome, string atual, Action<string> muda, params string[] itens)
@@ -139,6 +141,7 @@ class Janela : Form
             switch (k[0].Trim())
             {
                 case "boasvindas": recebido = q == "sim"; break;
+                case "derrubar": derruba = q != "nao"; break;
                 case "onde": if (q == "so" || q == "menos" || q == "tudo") onde = q; break;
                 case "programas": lugares.Clear(); foreach (var y in q.Split(';')) if (y.Trim() != "") lugares.Add(y.Trim().ToLowerInvariant()); break;
                 case "gatinho": if (Pelo.Turma.ContainsKey(q)) gato.Veste.Gato = q; break;
@@ -153,7 +156,7 @@ class Janela : Form
     bool Guardar()
     {
         var v = gato.Veste;
-        try { System.IO.File.WriteAllLines(Arquivo, new[] { "boasvindas=" + (recebido ? "sim" : "nao"), "onde=" + onde, "programas=" + string.Join(";", lugares.ToArray()), "gatinho=" + v.Gato, "tamanho=" + tamanho.ToString(Ponto), "pescoco=" + v.Pescoco, "cabeca=" + v.Cabeca, "corpo=" + v.Corpo, "cor=" + v.Cor }); return true; }
+        try { System.IO.File.WriteAllLines(Arquivo, new[] { "boasvindas=" + (recebido ? "sim" : "nao"), "derrubar=" + (derruba ? "sim" : "nao"), "onde=" + onde, "programas=" + string.Join(";", lugares.ToArray()), "gatinho=" + v.Gato, "tamanho=" + tamanho.ToString(Ponto), "pescoco=" + v.Pescoco, "cabeca=" + v.Cabeca, "corpo=" + v.Corpo, "cor=" + v.Cor }); return true; }
         catch (Exception) { return false; }   // sem permissão na pasta: a escolha vale só até fechar
     }
 
@@ -299,14 +302,16 @@ class Janela : Form
             dentro = onde == "so" ? AcharJanela(m) : IntPtr.Zero;
             if (onde == "so") cheia |= dentro == IntPtr.Zero;
             else cheia |= TelaCheia() || onde == "menos" && NaLista(Win.GetAncestor(Win.WindowFromPoint(m), 2));
-            gato.Tela = Screen.FromPoint(new Point((int)gato.X, (int)gato.Y)).Bounds;
+            if (gato.Acao != Acao.Espia) gato.Tela = Screen.FromPoint(new Point((int)gato.X, (int)gato.Y)).Bounds;
             MarcarArea(); if (escondido && !cheia) gato.Entrar(e);
             if (cheia != escondido) { escondido = cheia; Visible = !cheia; }
             if (!cheia) Win.SetWindowPos(Handle, new IntPtr(-1), 0, 0, 0, 0, 0x13);
         }
         if (dentro != IntPtr.Zero) MarcarArea();
-        gato.Passo(dt, m.X, m.Y, clicou, e, botao && !texto);
-        ritmo = escondido ? 200 : gato.Acao == Acao.Andando || gato.Acao == Acao.Correndo || gato.Acao == Acao.Bote || gato.Acao == Acao.Arrasto || gato.Acao == Acao.Caixa && gato.Vel > 0 ? 1 : gato.Acao == Acao.Dormindo ? 40 : 15;
+        // Escondido ou pausado, ele nunca mexe na seta.
+        gato.PodeDerrubar = derruba && !escondido; gato.Passo(dt, m.X, m.Y, clicou, e, botao && !texto);
+        if (gato.Move && !botao) Win.SetCursorPos((int)gato.PedeX, (int)gato.PedeY);
+        ritmo = escondido ? 200 : gato.Acao == Acao.Andando || gato.Acao == Acao.Correndo || gato.Acao == Acao.Bote || gato.Acao == Acao.Arrasto || gato.Acao == Acao.Coelho || gato.Acao == Acao.Ronda || gato.Acao == Acao.Mesa || gato.Acao == Acao.Trama || gato.Acao == Acao.Rodopio || gato.Acao == Acao.Espia || gato.Acao == Acao.Caixa && gato.Vel > 0 ? 1 : gato.Acao == Acao.Dormindo ? 40 : 15;
         if (!escondido && !acabou) Pintar((float)e);
     }
 

@@ -31,6 +31,7 @@ Clique com o botão direito no gatinho perto do relógio do Windows. Ali você e
 - **Gatinho**, **Pescoço**, **Cabeça**, **Corpo** e **Cor**: qual deles e o que ele veste.
 - **Onde aparece**: em todo lugar, só nos programas da lista ou em todos, menos os da lista.
 - **Tamanho**.
+- **Derrubar a setinha**: de vez em quando ou nunca.
 - **Como brincar** e **Fechar**.
 
 Para abrir junto com o Windows, aperte `Win + R`, digite `shell:startup` e ponha ali um atalho do `gatinho.exe`.
@@ -43,17 +44,21 @@ Depois, feche o gatinho e troque o `gatinho.exe` antigo pelo novo. As suas escol
 
 ## Brincar
 
-- **Clique** perto dele: ele dá um tapinha. Com vários cliques seguidos, ele fica em pé e dá vários.
+- **Clique** perto dele: ele dá um tapinha onde a seta está. Com vários cliques seguidos, ele fica em pé e dá vários.
 - **Arraste um arquivo ou uma janela**: ele empurra e, às vezes, puxa.
 - **Mexa o mouse**: às vezes ele persegue a seta como se fosse um laser.
-- **Deixe ele dormir**: depois de um tempo, ele acorda e vai à caixinha de areia.
-- **Pare o mouse** por uns segundos: às vezes ele prepara um ataque e pula em cima.
+- **Deixe ele dormir**: às vezes ele amassa pãozinho antes. Depois de um tempo, ele acorda e vai à caixinha de areia.
+- **Pare o mouse** por uns segundos: às vezes ele dá voltas em torno da seta, prepara um ataque e pula em cima.
+- **Com o mouse parado**, às vezes ele corre atrás do próprio rabo ou some e espia pela beira de baixo da tela.
 - **Gire o mouse** rápido em volta dele: ele fica tonto.
-- **Passe o mouse devagar** em cima dele: ele ganha carinho.
+- **Passe o mouse devagar** na cabeça dele: ele ganha carinho.
+- **Mexa o mouse perto das patas** dele: ele deita, agarra, dá coelhadinha e arranha.
+- **Deixe o mouse parado** por uns 15 segundos: às vezes ele sobe numa mesinha e empurra a seta até ela cair. Mexeu o mouse, ele para.
 
 ## O que ele lê
 
 Ele lê a posição, a seta e os botões do mouse e os nomes dos programas abertos, para saber onde aparecer. Ele não lê o teclado.
+Ele move a seta só na brincadeira da mesa. Para desligar, escolha **Nunca** em **Derrubar a setinha**, no menu.
 Ele usa a internet só para ver aqui se saiu versão nova: ao abrir e uma vez por dia. Ele não manda as suas escolhas e não baixa nada sozinho.
 Ele grava um arquivo só, `gatinho.txt`, com as suas escolhas.
 
