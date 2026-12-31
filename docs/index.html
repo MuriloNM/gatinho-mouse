@@ -78,14 +78,14 @@ const DE_PE   = [-19,25, 13,26, 14,20,  15,7,0,  15,-7,0,  -20,7,0,  -20,-7,0,  
 
 // A coelhadinha: deitado, com a barriga para cima. Ele abraça o mouse com as patas da frente e alterna chutinhos e arranhões.
 const COELHO  = [-19,14, 5,14, 22,4,  9,6,-23, 9,-6,-23,  -11,7,-12,  -11,-7,-12,  0,.02,.1,  0,0], VIRADO = 2.85;
-const arranhando = z => z > .5 && (z - .5) % 2.2 > 1.35;
+const arranhando = z => z > .5 && (z - .5) % 3.4 > 2.2;     // 2,2 s de chutinhos e 1,2 s de arranhões
 function coelhada(o, z) {
   for (let i = 0; i < N; i++) o[i] = COELHO[i];
   // Cada parte começa e acaba aos poucos: assim, a pata não pula na troca.
-  const a = arranhando(z), y = (z - .5) % 2.2, m = suave((a ? y - 1.35 : y) / .12) * suave(((a ? 2.2 : 1.35) - y) / .12);
+  const a = arranhando(z), y = (z - .5) % 3.4, m = suave((a ? y - 2.2 : y) / .12) * suave(((a ? 3.4 : 2.2) - y) / .12);
   for (const l of [0, 1]) {
-    if (a) { const w = m * Math.sin(z * 26 + l * PI); o[6 + l * 3] += 5 * w; o[8 + l * 3] += 6 * w; }
-    else if (z > .5) { const w = m * (.5 - .5 * Math.cos((z - .5) * 38 + l * .7)); o[12 + l * 3] += 15 * w; o[14 + l * 3] -= 14 * w; }
+    if (a) { const w = m * Math.sin(z * 20 + l * PI); o[6 + l * 3] += 5 * w; o[8 + l * 3] += 6 * w; }
+    else if (z > .5) { const w = m * (.5 - .5 * Math.cos((z - .5) * 24 + l * .7)); o[12 + l * 3] += 15 * w; o[14 + l * 3] -= 14 * w; }
   }
 }
 
@@ -117,6 +117,20 @@ function passo(o, f, corre) {
 
 // De lado, a cabeça vira um pouco para quem olha: assim, os dois olhos aparecem. Só de costas ela mostra a nuca.
 const mostra = a => { a = volta(a - PI / 2); const s = Math.sign(a), b = Math.abs(a); return PI / 2 + s * (b < .5 ? b : b < 1.8 ? .5 + (b - .5) * .2 : b < 2.7 ? .76 + (b - 1.8) * 2.155 : b); };
+// O rabo tem vida própria: [subida, curva, ponta]. A ponta é o quanto as últimas juntas se enrolam.
+const RABOS = { argola: [1.42, .02, .44], guarda: [1.7, -.07, -.62], esticado: [1.5, .01, 0], tras: [1.75, -.02, -.4], baixo: [.35, .03, .3] };
+// Ao começar a andar, às vezes ele escolhe um jeito, e larga depois de uns segundos. Parado, só a pontinha dá uma levantada de vez em quando.
+function vidaDoRabo(g, dt, anda, wa, ws) {
+  g.rabT -= dt; if (g.andava !== anda) { g.andava = anda; g.rabT = 0; }
+  if (g.rabT <= 0) {
+    const tinha = g.jeito; g.jeito = ''; g.rabT = 2 + Math.random() * 3;
+    if (anda) { if (!tinha && Math.random() < .5) { g.jeito = ['guarda', 'guarda', 'argola', 'argola', 'esticado', 'tras', 'baixo'][Math.random() * 7 | 0]; g.rabT = 2.5 + Math.random() * 2.5; } }
+    else if (!tinha && Math.random() < .6) { g.jeito = 'pontinha'; g.rabT = .5 + Math.random() * .9; }
+  }
+  const j = RABOS[g.jeito], q = j ? [j[0] - .9, j[1] - .16, j[2]] : [0, 0, g.jeito ? .24 : 0], k = 1 - Math.exp(-dt * 3.2);
+  for (let i = 0; i < 3; i++) g.rab[i] += (q[i] - g.rab[i]) * k;
+  g.p[18] += g.rab[0] * wa; g.p[19] += g.rab[1] * wa; g.ponta = g.rab[2] * Math.min(1, wa + ws); g.balanco += dt * (1.9 + 1.1 * Math.sin(g.tempo * .43));
+}
 const novo = (x, y) => ({ x, y, v: 0, giro: .5, acao: 'sentado', t: 0, parado: 0, fase: 0, tempo: 0, pesos: { sentado: 1, depe: 0, andando: 0, correndo: 0, deitado: 0, esticado: 0, tocaia: 0, bote: 0, empe: 0, fazendo: 0, empurra: 0, puxa: 0, coelho: 0, massa: 0, espia: 0 },
   amor: 0, afago: 0, amado: false, tonto: 0, giros: 0, rapidez: 0, espera: 4, atacou: false, pulo: 0,
   tapas: 0, mao: 1, mira: [46, -38], mirando: false, empe: false, alto: 1, dur: .46, cliques: 0, clique: 9, laser: 0, cansa: 0,
@@ -124,6 +138,7 @@ const novo = (x, y) => ({ x, y, v: 0, giro: .5, acao: 'sentado', t: 0, parado: 0
   etapa: 0, caixa: 0, cx: 0, cy: 0, de0: 0, cs: 1, obra: '', feito: 0, coberto: 0, vontade: 0, vai: false, teimoso: false, boco: 0, esc: 1,
   // O arrasto: se ele está levando algo, se está puxando, onde o botão desceu, o rumo e a rapidez da seta, e quanto falta para trocar de lado.
   leva: false, puxa: false, ox: 0, oy: 0, sm: 1, mvx: 0, mvy: 0, troca: 0,
+  rab: [0, 0, 0], rabT: 0, jeito: '', andava: false, ponta: 0, balanco: 0,     // o jeito do rabo
   brinca: 0, folga: 0,     // brinca: há quanto tempo o mouse mexe perto das patas; folga: o descanso até a próxima coelhadinha
   // A ronda: o ângulo, o raio, o sentido e onde ela acaba. A mesa: o tamanho dela, o lugar, onde a seta está e se é ele quem a move.
   forca: 0, baixo: 0, malicia: 0, gira: 0, plano: 'ataque', sumico: 0, beira: null, mesa: 0, move: false, imovel: 0, quer: false, descanso: 0, mexeu: true, tentou: false, estreia: true, podeDerrubar: false,
@@ -306,7 +321,7 @@ function anda(g, dt, mx, my, clicou, e, forca, segura) {
     // O mouse mexe embaixo dele, perto das patas: ele se joga de barriga para cima e agarra.
     g.folga -= dt; const isca = Math.abs(mx - g.x) < 36 * e && my > g.y - 30 * e && my < g.y + 24 * e && g.rapidez > 50;
     g.brinca = lim(g.brinca + (isca ? dt : -dt * .7), 0, 1);
-    if (g.brinca > .4 && g.folga <= 0 && !leva && !laser && !g.calmo && (g.acao === 'sentado' || g.acao === 'patada')) { muda('coelho'); g.quieto = g.brinca = 0; }
+    if (g.brinca > .25 && g.folga <= 0 && !leva && !laser && !g.calmo && (g.acao === 'sentado' || g.acao === 'patada')) { muda('coelho'); g.quieto = g.brinca = 0; }
     const ocupado = g.acao === 'coelho' || g.acao === 'ronda' || g.acao === 'mesa' || g.acao === 'trama' || g.acao === 'rodopio' || g.acao === 'espia' || g.acao === 'tonto' || g.acao === 'tocaia' || g.acao === 'bote' || g.acao === 'caixa' || leva, longeM = Math.hypot(mx - g.x, my - g.y) > 420 * e;
     const movendo = g.acao === 'andando';
     // O laser acaba sozinho. Aí ele freia, senta e descansa um pouco antes de voltar a seguir.
@@ -326,9 +341,9 @@ function anda(g, dt, mx, my, clicou, e, forca, segura) {
     if (leva) { g.parado = 0; g.atacou = false; if (g.acao === 'arrasto' ? d > 70 * e : d > 14 * e + .05 * Math.hypot(g.mvx, g.mvy)) muda('andando'); else muda('arrasto'); }
     else if (g.acao === 'arrasto') { muda('sentado'); g.parado = 0; }
     else if (g.acao === 'coelho') {
-      // Ele fica embaixo do mouse. Solta se o mouse foge, se para, ou depois de 5 segundos.
+      // Ele fica embaixo do mouse. Solta se o mouse foge, se fica parado, ou depois de 12 segundos.
       const px = mx - Math.sign(Math.cos(g.giro)) * 7 * e - g.x, py = my + 42 * e - g.y, k = 1 - Math.exp(-dt * 9), pd = Math.hypot(px, py), m = Math.min(1, 700 * e * dt / (pd * k + .001)); g.quieto = g.rapidez < 25 ? g.quieto + dt : 0;
-      if (pd > 110 * e || g.t > 5 || g.t > 1.5 && g.quieto > 1.3) { muda('sentado'); g.parado = 0; g.folga = 5; g.brinca = 0; } else { g.x += px * k * m; g.y += py * k * m; }
+      if (pd > 150 * e || g.t > 12 || g.t > 4 && g.quieto > 2.5) { muda('sentado'); g.parado = 0; g.folga = 2.5; g.brinca = 0; } else { g.x += px * k * m; g.y += py * k * m; }
     }
     else if (g.acao === 'tonto') { if (g.t > 2.6) { muda('sentado'); g.parado = 0; } }
     else if (g.acao === 'tocaia') {
@@ -422,6 +437,7 @@ function anda(g, dt, mx, my, clicou, e, forca, segura) {
   g.rola = suave(g.pesos.coelho / soma);
   // Na ronda, ele anda abaixado, de caça.
   g.malicia += ((trama || mesa && g.etapa === 0 ? 1 : ronda ? .5 : 0) - g.malicia) * (1 - Math.exp(-dt * 6)); g.p[20] += .1 * g.malicia * Math.sin(g.tempo * 6);
+  vidaDoRabo(g, dt, mov && r < .5, (g.pesos.andando + g.pesos.depe) / soma, g.pesos.sentado / soma); g.ponta *= 1 - g.gira;
   g.gira += ((rodopio ? 1 : 0) - g.gira) * (1 - Math.exp(-dt * 8)); g.p[18] += (.05 - g.p[18]) * g.gira; g.p[19] *= 1 - g.gira; g.p[20] += (.3 - g.p[20]) * g.gira;     // o rabo se enrola para perto do rosto
   g.baixo += ((ronda || chega ? 1 : 0) - g.baixo) * (1 - Math.exp(-dt * 7)); g.p[1] -= 3 * g.baixo; g.p[3] -= 6 * g.baixo; g.p[5] -= 3 * g.baixo;
   if (faz && g.t > .5 && g.t < 2.6) { const f = .45 * Math.sin(g.t * 42); g.p[1] += f; }     // a força: só o quadril treme, o rosto fica parado
@@ -638,7 +654,7 @@ function desenha(c, g, x, y, e) {
   const [r0, r1, L] = M.rabo, on = Math.sin(g.tempo * 2.1), rr = i => r0 + (r1 - r0) * i / 10 + M.pluma * Math.sin(PI * Math.min(1, i / 11)) ;
   bola(ant, rr(0));
   for (let i = 1; i <= 10; i++) {
-    az += p[20] * g.rl + .05 * Math.sin(g.tempo * 2.1 - i * .5); el += p[19] + (i > 6 ? .07 * on : 0);
+    az += p[20] * g.rl + .06 * Math.sin((M.liso ? g.balanco : g.tempo * 2.1) - i * .5); el += p[19] + (i > 6 ? .07 * on : 0) + (M.liso ? g.ponta * lim((i - 4) / 2, 0, 1) : 0);
     f -= Math.cos(el) * Math.cos(az) * L; s += Math.cos(el) * Math.sin(az) * L; u = Math.max(4.6, u + Math.sin(el) * L);
     const n = T(f, s, u); liga(ant, rr(i - 1), n, rr(i)); fio.push([ant, rr(i - 1), n, rr(i)]);
     P = new Path2D(); bola(ant, rr(i - 1)); liga(ant, rr(i - 1), n, rr(i)); gomos.push(P); P = rabo; ant = n;
@@ -877,7 +893,6 @@ function desenha(c, g, x, y, e) {
     const longe = ossos.filter(l => l.fundo < 0), perto = ossos.filter(l => l.fundo >= 0), fr = dorme || rol > .01 ? 0 : suave((-sg - .5) / .3);
     const troncoLiso = () => dentroDe(lisa, () => {
       pintaRaboLiso(); longe.forEach(meias); const m = pecasDe(tronco);
-      if (atras && !dorme) { c.strokeStyle = pelo.risca; c.lineWidth = 2.6; c.stroke(m); }     // de costas e com a cabeça baixa, quem está na frente é o corpo
       c.fillStyle = pelo.pelo; c.fill(m); for (const l of perto) c.fill(pecasDe(l)); marcasDoCorpo(); perto.forEach(meias);
     });
     const rosto = () => {
@@ -885,9 +900,10 @@ function desenha(c, g, x, y, e) {
       const [, hy0] = H(0, 0, 0), fade = c.createLinearGradient(0, hy0, 0, hy0 + 14); fade.addColorStop(0, pelo.risca + '00'); fade.addColorStop(1, pelo.risca + 'b0');
       dentroDe(lisa, () => { c.strokeStyle = fade; c.lineWidth = 1.8; c.stroke(coco); }); c.fillStyle = pelo.pelo; c.fill(coco); pintaCabeca();
     };
-    const naFrente = atras && !dorme; if (naFrente) rosto(); troncoLiso(); if (!dorme) xizinho(); pinta(3); pinta(0); if (!naFrente) rosto(); pinta(1);
+    // A cabeça vem sempre por cima, até de costas. O corpo por cima dela, com um fio em volta, parecia um esqueleto, e a troca piscava nas voltinhas.
+    troncoLiso(); if (!dorme) xizinho(); pinta(3); pinta(0); rosto(); pinta(1);
     // De costas, o rabo passa na frente do corpo. Um fio mostra onde ele está; a base continua fundida.
-    if (fr > .02) dentroDe(lisa, () => { c.strokeStyle = pelo.risca; c.lineWidth = 2.6 * fr; c.stroke(rabo); c.fillStyle = pelo.pelo; P = new Path2D(); if (!veste.corpo) bola(fio[0][0], 8.5); c.fill(P); c.fill(rabo); pintaRaboLiso(); if (!veste.corpo) xizinho(); });
+    if (fr > .02) dentroDe(lisa, () => { c.strokeStyle = pelo.risca; c.lineWidth = 2.6 * fr * (g.gato === 'preto' ? 1 : .6); c.stroke(rabo); c.fillStyle = pelo.pelo; P = new Path2D(); if (!veste.corpo) bola(fio[0][0], 8.5); c.fill(P); c.fill(rabo); pintaRaboLiso(); if (!veste.corpo) xizinho(); });
   } else {
   if (atras) { pinta(2); pintaCabeca(); } if (!rabF) pintaRabo();
   pinta(-1);

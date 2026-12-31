@@ -13,7 +13,7 @@ using System.Windows.Forms;
 // A versão nova: pergunta à página do GitHub qual é a última. Não manda nenhum dado do usuário e não baixa nada sozinho.
 public static class Versao
 {
-    public const string Atual = "1.6", Pagina = "https://github.com/MuriloNM/gatinho-mouse/releases/latest", BoasVindas = "https://murilonm.github.io/gatinho-mouse/?instalado";
+    public const string Atual = "1.7", Pagina = "https://github.com/MuriloNM/gatinho-mouse/releases/latest", BoasVindas = "https://murilonm.github.io/gatinho-mouse/?instalado";
     public static void Abrir(string pagina) { try { System.Diagnostics.Process.Start(pagina); } catch (Exception) { } }     // no navegador do usuário
     // Compara dois números de versão. Texto estranho não é versão nova.
     public static string MaisNova(string endereco, string atual)

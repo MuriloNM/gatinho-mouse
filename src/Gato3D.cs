@@ -103,15 +103,33 @@ public class Cerebro
 
     double brinca, folga, quieto;      // há quanto tempo o mouse mexe perto das patas; o descanso até a próxima coelhadinha; há quanto tempo ele parou
     public double Rola;                // quanto ele está virado de barriga para cima
-    static bool Arranha(double z) { return z > .5 && (z - .5) % 2.2 > 1.35; }
+    // O rabo tem vida própria: subida, curva e ponta. A ponta é o quanto as últimas juntas se enrolam.
+    // Na ordem: argolinha (duas chances), guarda-chuvinha (duas), esticado, virado para trás e baixo.
+    static readonly double[][] Rabos = { new[] { 1.42, .02, .44 }, new[] { 1.42, .02, .44 }, new[] { 1.7, -.07, -.62 }, new[] { 1.7, -.07, -.62 }, new[] { 1.5, .01, 0 }, new[] { 1.75, -.02, -.4 }, new[] { .35, .03, .3 } };
+    public double Ponta, Balanco; public int Jeito = -1; double rabS, rabC, rabP, rabT; bool andava;     // Jeito: -1 nenhum; 0 a 6 na lista; 7 só a pontinha
+    // Ao começar a andar, às vezes ele escolhe um jeito, e larga depois de uns segundos. Parado, só a pontinha dá uma levantada de vez em quando.
+    void VidaDoRabo(double dt, bool anda, double wa, double ws)
+    {
+        rabT -= dt; if (andava != anda) { andava = anda; rabT = 0; }
+        if (rabT <= 0)
+        {
+            bool tinha = Jeito >= 0; Jeito = -1; rabT = 2 + sorte.NextDouble() * 3;
+            if (anda) { if (!tinha && sorte.NextDouble() < .5) { Jeito = sorte.Next(7); rabT = 2.5 + sorte.NextDouble() * 2.5; } }
+            else if (!tinha && sorte.NextDouble() < .6) { Jeito = 7; rabT = .5 + sorte.NextDouble() * .9; }
+        }
+        var j = Jeito >= 0 && Jeito < 7 ? Rabos[Jeito] : null; double k = Perto(dt, 3.2);
+        rabS += ((j == null ? 0 : j[0] - .9) - rabS) * k; rabC += ((j == null ? 0 : j[1] - .16) - rabC) * k; rabP += ((j == null ? Jeito == 7 ? .24 : 0 : j[2]) - rabP) * k;
+        P[18] += rabS * wa; P[19] += rabC * wa; Ponta = rabP * Math.Min(1, wa + ws); Balanco += dt * (1.9 + 1.1 * Math.Sin(Tempo * .43));
+    }
+    static bool Arranha(double z) { return z > .5 && (z - .5) % 3.4 > 2.2; }     // 2,2 s de chutinhos e 1,2 s de arranhões
     public bool Arranhando { get { return Acao == Acao.Coelho && Arranha(T) && Rola > .8; } }
     static void Coelhada(double[] p, double z)
     {
         // Cada parte começa e acaba aos poucos: assim, a pata não pula na troca.
-        Array.Copy(Deitadinho, p, N); bool a = Arranha(z); double y = (z - .5) % 2.2, m = Suave((a ? y - 1.35 : y) / .12) * Suave(((a ? 2.2 : 1.35) - y) / .12);
+        Array.Copy(Deitadinho, p, N); bool a = Arranha(z); double y = (z - .5) % 3.4, m = Suave((a ? y - 2.2 : y) / .12) * Suave(((a ? 3.4 : 2.2) - y) / .12);
         for (int l = 0; l < 2; l++)
-            if (a) { double w = m * Math.Sin(z * 26 + l * Math.PI); p[6 + l * 3] += 5 * w; p[8 + l * 3] += 6 * w; }
-            else if (z > .5) { double w = m * (.5 - .5 * Math.Cos((z - .5) * 38 + l * .7)); p[12 + l * 3] += 15 * w; p[14 + l * 3] -= 14 * w; }
+            if (a) { double w = m * Math.Sin(z * 20 + l * Math.PI); p[6 + l * 3] += 5 * w; p[8 + l * 3] += 6 * w; }
+            else if (z > .5) { double w = m * (.5 - .5 * Math.Cos((z - .5) * 24 + l * .7)); p[12 + l * 3] += 15 * w; p[14 + l * 3] -= 14 * w; }
     }
 
     // As voltinhas: agachado, ele dá uma volta e meia ou duas em torno do mouse, olhando para ele. Acaba de lado, pronto para o ataque.
@@ -358,7 +376,7 @@ public class Cerebro
         Mouse(dt, mx, my, e);
         // O mouse mexe embaixo dele, perto das patas: ele se joga de barriga para cima e agarra.
         folga -= dt; bool isca = Math.Abs(mx - X) < 36 * e && my > Y - 30 * e && my < Y + 24 * e && rapidez > 50; brinca = Lim(brinca + (isca ? dt : -dt * .7), 0, 1);
-        if (brinca > .4 && folga <= 0 && !luz && !Calmo && (Acao == Acao.Sentado || Acao == Acao.Patada)) { Mudar(Acao.Coelho); quieto = brinca = 0; }
+        if (brinca > .25 && folga <= 0 && !luz && !Calmo && (Acao == Acao.Sentado || Acao == Acao.Patada)) { Mudar(Acao.Coelho); quieto = brinca = 0; }
         bool ocupado = Acao == Acao.Coelho || Acao == Acao.Ronda || Acao == Acao.Mesa || Acao == Acao.Trama || Acao == Acao.Rodopio || Acao == Acao.Espia || Acao == Acao.Tonto || Acao == Acao.Tocaia || Acao == Acao.Bote || Acao == Acao.Caixa || Leva;
         // Cada clique é um tapinha. Do terceiro clique seguido em diante, ele fica em pé e bate com as duas patas.
         clique += dt; if (clicou) { cliques = clique < .7 ? cliques + 1 : 1; clique = 0; }
@@ -375,9 +393,9 @@ public class Cerebro
         else if (Acao == Acao.Arrasto) { Mudar(Acao.Sentado); parado = 0; }
         else if (Acao == Acao.Coelho)
         {
-            // Ele fica embaixo do mouse. Solta se o mouse foge, se para, ou depois de 5 segundos.
+            // Ele fica embaixo do mouse. Solta se o mouse foge, se fica parado, ou depois de 12 segundos.
             double qx = mx - (Esquerda ? -7 : 7) * e - X, qy = my + 42 * e - Y, qk = Perto(dt, 9), qd = Math.Sqrt(qx * qx + qy * qy), qm = Math.Min(1, 700 * e * dt / (qd * qk + .001)); quieto = rapidez < 25 ? quieto + dt : 0;
-            if (qd > 110 * e || T > 5 || T > 1.5 && quieto > 1.3) { Mudar(Acao.Sentado); parado = brinca = 0; folga = 5; } else { X += qx * qk * qm; Y += qy * qk * qm; }
+            if (qd > 150 * e || T > 12 || T > 4 && quieto > 2.5) { Mudar(Acao.Sentado); parado = brinca = 0; folga = 2.5; } else { X += qx * qk * qm; Y += qy * qk * qm; }
         }
         else if (Acao == Acao.Tonto) { if (T > 2.6) { Mudar(Acao.Sentado); parado = 0; } }
         else if (Acao == Acao.Tocaia)
@@ -480,6 +498,7 @@ public class Cerebro
         Passada(poses[2], fase, false); Passada(poses[3], fase, true); impulso += (m - impulso) * Perto(dt, 12); Esforco(poses[10], Empurra, impulso); Esforco(poses[11], Puxa, impulso); if (Acao == Acao.Coelho) Coelhada(poses[12], T); if (Acao == Acao.Massa) Amassar(poses[13], T); Rola = Suave(pesos[12] / soma);
         for (int j = 0; j < N; j++) { double v = 0; for (int i = 0; i < 15; i++) v += poses[i][j] * pesos[i]; P[j] = v / soma; }
         // Na ronda, ele anda abaixado, de caça.
+        VidaDoRabo(dt, mov && r < .5, (pesos[1] + pesos[2]) / soma, pesos[0] / soma); Ponta *= 1 - gira;
         gira += ((rodopio ? 1 : 0) - gira) * Perto(dt, 8); P[18] += (.05 - P[18]) * gira; P[19] *= 1 - gira; P[20] += (.3 - P[20]) * gira;     // o rabo se enrola para perto do rosto
         Malicia += ((trama || mesa && Etapa == 0 ? 1 : ronda ? .5 : 0) - Malicia) * Perto(dt, 6); P[20] += .1 * Malicia * Math.Sin(Tempo * 6);
         baixo += ((ronda || chega ? 1 : 0) - baixo) * Perto(dt, 7); P[1] -= 3 * baixo; P[3] -= 6 * baixo; P[5] -= 3 * baixo;
@@ -708,7 +727,7 @@ public static class Desenho
             double f = p[0] - 11, s = qs, u = p[1] + 3, el = p[18], az = 0, on = Math.Sin(c.Tempo * 2.1); var ant = T(f, s, u);
             for (int i = 1; i <= 10; i++)
             {
-                az += p[20] * c.LadoRabo + .05 * Math.Sin(c.Tempo * 2.1 - i * .5); el += p[19] + (i > 6 ? .07 * on : 0);
+                az += p[20] * c.LadoRabo + .06 * Math.Sin(c.Balanco - i * .5); el += p[19] + (i > 6 ? .07 * on : 0) + c.Ponta * Math.Max(0, Math.Min(1, (i - 4) / 2.0));
                 f -= Math.Cos(el) * Math.Cos(az) * 5.9; s += Math.Cos(el) * Math.Sin(az) * 5.9; u = Math.Max(4.6, u + Math.Sin(el) * 5.9);
                 var n = T(f, s, u); rabo[i - 1] = new Osso(ant, 5.4 - (i - 1) * .37, n, 5.4 - i * .37); ant = n;
             }
@@ -857,18 +876,17 @@ public static class Desenho
             g.FillPath(traco, fora); using (var caneta = new Pen(pelo.Traco, 3.6f) { LineJoin = LineJoin.Round }) foreach (var z in pecas) z.Contorno(g, traco, caneta);
             veste(-1); g.FillPath(cor, pele);
             // De trás para a frente: rabo e patas de longe, corpo com as patas de perto, cabeça. Assim, o corpo esconde a meia e a listra que estão atrás dele.
-            // De costas e com a cabeça baixa, quem está na frente é o corpo.
-            bool naFrente = costas && p[3] + p[5] < 38 && dorme <= 0.01; if (naFrente) rosto();
+            // A cabeça vem sempre por cima, até de costas. O corpo por cima dela, com um fio em volta, parecia um esqueleto, e a troca piscava nas voltinhas.
             dentroDe(dentro, () =>
             {
-                pintaRabo(); foreach (var z in pernas) if (z.Fundo < 0) meia(z); if (naFrente) mancha(risca, m => Tubos(m, tronco, 1.3));
+                pintaRabo(); foreach (var z in pernas) if (z.Fundo < 0) meia(z);
                 mancha(cor, m => Tubos(m, tronco, 0)); foreach (var z in pernas) if (z.Fundo >= 0) mancha(cor, m => Tubos(m, z.Ossos, 0)); marcas(); foreach (var z in pernas) if (z.Fundo >= 0) meia(z);
             });
             if (!pelo.Marca.IsEmpty || !pelo.Pe.IsEmpty) using (var f = new Pen(pelo.Traco, 1.8f) { LineJoin = LineJoin.Round }) g.DrawPath(f, fio);
-            xizinho(); veste(3); veste(0); if (!naFrente) rosto(); veste(1);
+            xizinho(); veste(3); veste(0); rosto(); veste(1);
             // De costas, o rabo passa na frente do corpo. Um fio mostra onde ele está; a base continua fundida.
             double fr = dorme > .01 || rol > .01 ? 0 : Cerebro.Suave((-sg - .5) / .3);
-            if (fr > .02) dentroDe(pele, () => { mancha(risca, m => Tubos(m, rabo, 1.3 * fr)); mancha(cor, m => { if (c.Veste.Corpo == "") Circulo(m, rabo[0].A, 8.5); Tubos(m, rabo, 0); }); pintaRabo(); if (c.Veste.Corpo == "") xizinho(); });
+            if (fr > .02) dentroDe(pele, () => { mancha(risca, m => Tubos(m, rabo, 1.3 * fr * (c.Veste.Gato == "preto" ? 1 : .6))); mancha(cor, m => { if (c.Veste.Corpo == "") Circulo(m, rabo[0].A, 8.5); Tubos(m, rabo, 0); }); pintaRabo(); if (c.Veste.Corpo == "") xizinho(); });
 
             if (c.Arranhando) Riscos(g, c, T(8, 0, -14), cg < 0 ? -1 : 1); Soltos(g, c, H(0, 0, 0)); Balao(g, c, H(0, 0, 0));
             foreach (var z in pecas) z.Dispose();

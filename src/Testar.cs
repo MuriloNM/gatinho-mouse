@@ -172,10 +172,17 @@ static class Testar
         c = new Cerebro(500, 500) { Calmo = true }; dv = arrasta(c, 2, t => new PointF(550 + (t > .1 ? 6 : 0), 462)); Conferir("botão apertado sem arrastar não conta", dv.StartsWith(" ") && !c.Leva);
         c = new Cerebro(500, 500) { Calmo = true, Tela = new RectangleF(0, 0, 1920, 1080) }; arrasta(c, 4, t => new PointF((float)Math.Max(30, 550 - 200 * t), 462)); dv = arrasta(c, 2, t => new PointF((float)Math.Min(300, 30 + 200 * t), 462)); Conferir("na beira da tela, ele fica do lado que cabe", c.X > 0 && c.X < 1920);
         // Coelhadinha: o mouse mexe perto das patas. Ele agarra por baixo, solta quando o mouse para ou foge, e descansa depois.
-        c = new Cerebro(500, 500); s = brinca(c, 4, t => new PointF((float)(510 + 14 * Math.Sin(t * 9)), 492)); bool vira = c.Rola > .9 && c.Acao == Acao.Coelho; s.AddRange(brinca(c, 3.2, t => new PointF(510, 460)));
+        c = new Cerebro(500, 500); s = brinca(c, 4, t => new PointF((float)(510 + 14 * Math.Sin(t * 9)), 492)); bool vira = c.Rola > .9 && c.Acao == Acao.Coelho; bool dura = c.Acao == Acao.Coelho; s.AddRange(brinca(c, 3.4, t => new PointF(510, 460))); vira &= dura;
         Conferir("coelhadinha com o mouse embaixo, e solta quando ele para: " + string.Join(" ", s), vira && c.Acao != Acao.Coelho && c.Rola < .05);
         c = new Cerebro(500, 500); brinca(c, 1.5, t => new PointF((float)(510 + 14 * Math.Sin(t * 9)), 492)); vira = c.Acao == Acao.Coelho; brinca(c, 2, t => new PointF(1300, 460)); Conferir("larga a coelhadinha se o mouse foge", vira && c.X > 1000);
         c = new Cerebro(500, 500); s = brinca(c, 3, t => new PointF((float)(500 + 25 * Math.Sin(t * 4)), 440)); Conferir("carinho na cabeça não vira coelhadinha", !s.Contains(Acao.Coelho) && c.Amor > .9);
+        // Coelhadinha comprida: com o mouse mexendo, ela dura bem mais que os 5 segundos de antes.
+        c = new Cerebro(500, 500); int noChao = 0; for (int i = 0; i < 60 * 14; i++) { c.Passo(1 / 60.0, 510 + 14 * Math.Sin(i / 60.0 * 9), 492, false, 1); if (c.Acao == Acao.Coelho) noChao++; } Conferir("a coelhadinha dura (" + noChao / 60 + " s de 14)", noChao > 60 * 9);
+        // O rabo: andando, ele usa todos os jeitos e passa boa parte do tempo no normal. A ponta não dá pulo.
+        {
+            var usados = new System.Collections.Generic.HashSet<int>(); int normal = 0, total = 0; double pulo = 0; for (int v = 0; v < 40; v++) { var k = new Cerebro(500, 500) { Calmo = true }; double mx = 550, antes = 0; for (int i = 0; i < 60 * 12; i++) { if (i % 360 < 240) mx += 1.6; k.Passo(1 / 60.0, mx, 462, false, 1); if (i > 0) pulo = Math.Max(pulo, Math.Abs(k.Ponta - antes)); antes = k.Ponta; if (k.Acao == Acao.Andando) { total++; if (k.Jeito < 0) normal++; else usados.Add(k.Jeito); } } }
+            Conferir("o rabo tem vida própria (" + usados.Count + " jeitos, " + normal * 100 / total + "% normal, passo da ponta " + pulo.ToString("0.000") + ")", usados.Count >= 5 && normal > total * .4 && normal < total * .8 && pulo < .06);
+        }
         // As voltinhas: ele passa por todos os lados do mouse, sem salto, e acaba no bote.
         foreach (int lado in new[] { -1, 1 })
         {
